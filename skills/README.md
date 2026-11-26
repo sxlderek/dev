@@ -8,6 +8,7 @@ are safe to reuse in any agent.
 |---|---|
 | [ai-model-research](ai-model-research/) | Research AI models, parameter sizes, context windows, pricing, and agentic suitability. |
 | [ai-provider-research](ai-provider-research/) | Research AI inference providers, verified pricing tables, capabilities, and privacy/ZDR policies. |
+| [ask-user](ask-user/) | Gate ambiguous or high-stakes decisions with a structured plain-text question (adapted from eko24ive/pi-ask, MIT). |
 | [baby-girl-name](baby-girl-name/) | Generate cute, wholesome, brandable 8–12 letter social media usernames for baby-girl persona. |
 | [blood-pressure-measure](blood-pressure-measure/) | Log home blood pressure readings to a CSV database, daily measurement reminder, email the database after each new record, and summary reports on request. |
 | [cdn-checker](cdn-checker/) | Passive detection of CDN edge networks, WAF, bot challenges (Turnstile/CAPTCHA), and deep asset inspection. |

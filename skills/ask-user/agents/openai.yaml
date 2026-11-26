@@ -1,0 +1,7 @@
+interface:
+  display_name: "Ask User"
+  short_description: "Gate ambiguous or high-stakes decisions with a structured question"
+  default_prompt: "Use $ask-user to gate the next consequential decision before acting."
+
+policy:
+  allow_implicit_invocation: true
