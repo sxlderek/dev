@@ -5,7 +5,7 @@ from pathlib import Path
 
 DEFAULT_REPO = os.getenv("PICX_REPO", "<OWNER>/<REPO>")
 DEFAULT_BRANCH = "master"
-DEFAULT_DIR = "images"
+DEFAULT_DIR = "picx" + time.strftime("%y")  # picx26 in 2026, picx27 in 2027, ...
 
 CDN_TEMPLATES = {
     "github": "https://raw.githubusercontent.com/{owner}/{repo}/{branch}/{path}",
@@ -31,6 +31,36 @@ def load_env():
                 pass
     return None
 
+def _magick_cmd():
+    """ImageMagick 7 provides `magick`; IM6 (Ubuntu) provides `convert`."""
+    import shutil
+    return shutil.which("magick") or shutil.which("convert")
+
+def _magick_available():
+    return _magick_cmd() is not None
+
+def _pil_compress(src, dst, quality=85):
+    from PIL import Image
+    img = Image.open(src).convert("RGB")
+    img.thumbnail((1920, 1920))
+    img.save(dst, quality=quality)
+
+def _pil_convert(src, dst):
+    from PIL import Image
+    Image.open(src).convert("RGB").save(dst)
+
+def _pil_watermark(src, dst, text, opacity=50):
+    from PIL import Image, ImageDraw
+    img = Image.open(src).convert("RGBA")
+    overlay = Image.new("RGBA", img.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(overlay)
+    alpha = int(255 * opacity / 100)
+    bbox = d.textbbox((0, 0), text)
+    x = img.width - (bbox[2] - bbox[0]) - 10
+    y = img.height - (bbox[3] - bbox[1]) - 10
+    d.text((x, y), text, fill=(255, 255, 255, alpha))
+    Image.alpha_composite(img, overlay).convert("RGB").save(dst)
+
 def run(cmd, check=True):
     """Run a shell command."""
     result = subprocess.run(cmd, shell=True, capture_output=True, text=True)
@@ -40,26 +70,27 @@ def run(cmd, check=True):
     return result
 
 def gh_api(method, path, data=None, token=None):
-    """Make a GitHub API call via curl with IMGX_TOKEN."""
-    import tempfile
+    """Make a GitHub API call with a PAT from IMGX_TOKEN env / .env,
+    or your agent's credential vault. Never commit the token."""
+    import urllib.request, urllib.error
+    token = token or load_env()
+    if not token:
+        raise RuntimeError("IMGX_TOKEN not set (env or .env)")
     url = f"https://api.github.com{path}"
-    cmd = ['curl', '-s', '-X', method, url,
-           '-H', f'Authorization: token {token}',
-           '-H', 'Accept: application/vnd.github.v3+json',
-           '-H', 'Content-Type: application/json']
-    if data:
-        with tempfile.NamedTemporaryFile(mode='w', suffix='.json', delete=False) as f:
-            json.dump(data, f)
-            tmp_path = f.name
-        cmd.extend(['-d', f'@{tmp_path}'])
-        result = subprocess.run(cmd, capture_output=True, text=True)
-        os.unlink(tmp_path)
-    else:
-        result = subprocess.run(cmd, capture_output=True, text=True)
-    if result.returncode != 0:
-        print(f"API Error: {result.stderr}", file=sys.stderr)
-        sys.exit(1)
-    return json.loads(result.stdout)
+    body = json.dumps(data).encode() if data else None
+    req = urllib.request.Request(url, data=body, method=method)
+    req.add_header("Accept", "application/vnd.github+json")
+    req.add_header("Content-Type", "application/json")
+    req.add_header("User-Agent", "picx-skill")
+    req.add_header("Authorization", f"Bearer {token}")
+    try:
+        with urllib.request.urlopen(req, timeout=60) as resp:
+            raw = resp.read()
+    except urllib.error.HTTPError as e:
+        raw = e.read()
+        if e.code >= 400:
+            raise RuntimeError(f"GitHub API {method} {path} -> HTTP {e.code}: {raw[:300]!r}")
+    return json.loads(raw) if raw else {}
 
 def get_repo_info(repo):
     """Extract owner and repo name."""
@@ -76,13 +107,19 @@ def upload_image(image_path, repo=DEFAULT_REPO, branch=DEFAULT_BRANCH, directory
     # Compress if requested
     if compress:
         temp_path = image_path.with_suffix(".compressed" + image_path.suffix)
-        run(f'magick "{image_path}" -quality 85 -resize "1920x1920>" "{temp_path}"')
+        if _magick_available():
+            run(f'{_magick_cmd()} "{image_path}" -quality 85 -resize "1920x1920>" "{temp_path}"')
+        else:
+            _pil_compress(image_path, temp_path, 85)
         image_path = temp_path
     
     # Convert to JPEG if name ends with .jpg or .jpeg but image isn't
     if name and (name.endswith(".jpg") or name.endswith(".jpeg")) and not image_path.suffix.lower() in [".jpg", ".jpeg"]:
         temp_path = image_path.with_suffix(".jpg")
-        run(f'magick "{image_path}" "{temp_path}"')
+        if _magick_available():
+            run(f'{_magick_cmd()} "{image_path}" "{temp_path}"')
+        else:
+            _pil_convert(image_path, temp_path)
         if str(temp_path) != str(image_path):
             image_path.unlink(missing_ok=True)
         image_path = temp_path
@@ -91,7 +128,10 @@ def upload_image(image_path, repo=DEFAULT_REPO, branch=DEFAULT_BRANCH, directory
     if watermark:
         temp_path = image_path.with_suffix(".watermarked" + image_path.suffix)
         gravity = "SouthEast"
-        run(f'magick "{image_path}" -gravity {gravity} -pointsize 30 -fill "rgba(255,255,255,0.5)" -annotate +10+10 "{watermark}" "{temp_path}"')
+        if _magick_available():
+            run(f'{_magick_cmd()} "{image_path}" -gravity {gravity} -pointsize 30 -fill "rgba(255,255,255,0.5)" -annotate +10+10 "{watermark}" "{temp_path}"')
+        else:
+            _pil_watermark(image_path, temp_path, watermark, 50)
         image_path = temp_path
     
     # Generate unique filename
@@ -193,7 +233,10 @@ def compress_image(image_path, quality=85, output=None):
     image_path = Path(image_path)
     if output is None:
         output = image_path.with_suffix(".compressed" + image_path.suffix)
-    run(f'magick "{image_path}" -quality {quality} -resize "1920x1920>" "{output}"')
+    if _magick_available():
+        run(f'{_magick_cmd()} "{image_path}" -quality {quality} -resize "1920x1920>" "{output}"')
+    else:
+        _pil_compress(image_path, output, quality)
     return output
 
 def add_watermark(image_path, text, position="bottom-right", opacity=50, output=None):
@@ -203,7 +246,10 @@ def add_watermark(image_path, text, position="bottom-right", opacity=50, output=
                "bottom-left": "SouthWest", "bottom-right": "SouthEast"}.get(position, "SouthEast")
     if output is None:
         output = image_path.with_suffix(".watermarked" + image_path.suffix)
-    run(f'magick "{image_path}" -gravity {gravity} -pointsize 30 -fill "rgba(255,255,255,{opacity/100})" -annotate +10+10 "{text}" "{output}"')
+    if _magick_available():
+        run(f'{_magick_cmd()} "{image_path}" -gravity {gravity} -pointsize 30 -fill "rgba(255,255,255,{opacity/100})" -annotate +10+10 "{text}" "{output}"')
+    else:
+        _pil_watermark(image_path, output, text, opacity)
     return output
 
 def main():
@@ -266,10 +312,7 @@ def main():
     args = parser.parse_args()
     
     # Load token
-    token = load_env()
-    if not token:
-        print("Error: IMGX_TOKEN not found in .env", file=sys.stderr)
-        sys.exit(1)
+    token = load_env()  # IMGX_TOKEN from env or .env
     
     if args.command == "upload":
         url = upload_image(args.image, args.repo, args.branch, args.dir, args.name, args.compress, args.watermark, token=token)

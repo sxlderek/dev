@@ -9,12 +9,19 @@ Create a one-page cheat sheet for a topic or URL and save it to the SilverBullet
 
 ## Setup
 
-Credentials live in this skill's `.env` (same folder as this file; see `.env.example` for the template — copy it to `.env` and fill in your own values, and never commit a filled-in `.env`):
+Configure in the skill `.env` (see `.env.example`):
 
-- `SB_SPACE_URL` — space base URL
-- `SB_TOKEN` — bearer token for the space API
+- `SB_SPACE_URL` — SilverBullet space URL, e.g. `https://sb.example.com/notes`
+  (if the host root is a multi-space dashboard, include the space path).
+- `SB_TOKEN` — SilverBullet bearer token. Keep it in `.env` (chmod 600) or
+  your agent's credential vault; never in chat or committed files.
 
-Read them before starting. If the file or token is missing, stop and ask the user. Never hardcode the token anywhere else, and never print it in chat output.
+Read/write pages via the SilverBullet HTTP API:
+`GET $SB_SPACE_URL/.fs/<Page>%20Name.md` and
+`PUT $SB_SPACE_URL/.fs/<Page>%20Name.md` with header
+`Authorization: Bearer $SB_TOKEN`. Note: a Cloudflare-fronted space may reject
+default script user-agents (HTTP 403, error 1010) — send a browser-like
+User-Agent.
 
 ## Workflow
 
@@ -46,23 +53,17 @@ One page, soft cap ~120 lines: intro, ~20–30 table rows total, one worked exam
 
 ## Saving
 
-Page name: `<Topic> Cheat Sheet` (title case), at the space root. Write with the HTTP API (the `sb` CLI can also write pages where it is available, but the HTTP API works in any environment):
-
-```sh
-curl -sS -X PUT "$SB_SPACE_URL/.fs/<Topic>%20Cheat%20Sheet.md" \
-  -H "Authorization: Bearer $SB_TOKEN" \
-  -H 'Content-Type: text/plain' \
-  --data-binary @/tmp/cheatsheet.md
-```
-
-URL-encode the page name in the path. A 200 response means saved. Then read it back (`GET` the same URL) to confirm the content landed, and give the user the page URL: `$SB_SPACE_URL/<Topic>%20Cheat%20Sheet`.
+Page name: `<Topic> Cheat Sheet` (title case), at the space root. Write the
+draft to `/tmp/cheatsheet.md`, then save and verify via the API (see Setup).
+Give the user the page URL: `$SB_SPACE_URL/<Topic>%20Cheat%20Sheet`.
 
 ## Index page
 
 After saving, link the new cheat sheet from the space's index page:
 
-1. `GET $SB_SPACE_URL/.fs/index.md`.
+1. Read the index page via the API (`GET $SB_SPACE_URL/.fs/index.md`).
 2. Find the `## Cheatsheets` section. If `[[<Topic> Cheat Sheet]]` is already listed there, do nothing.
 3. Otherwise append a line in the section's existing format — `* [[<Topic> Cheat Sheet]]` — keeping the rest of the page identical. The index contains live query/widget blocks; never reformat or "clean up" anything else on it.
 4. If there is no `## Cheatsheets` section, create one (heading plus the link) just before the page's first `----` divider, or at the end if there is none.
-5. `PUT` the updated index back the same way as the cheat sheet, then read it back to verify the link is present.
+5. Write the updated index back via the API, then read it back to verify the link is present.
+

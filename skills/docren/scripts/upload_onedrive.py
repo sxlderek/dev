@@ -24,11 +24,16 @@ import subprocess
 import sys
 
 REMOTE = os.environ.get("RCLONE_REMOTE", "onedrive")
+RCLONE_BIN = os.environ.get(
+    "RCLONE_BIN",
+    os.path.expanduser("~/workspace/tools/bin/rclone")
+    if os.path.exists(os.path.expanduser("~/workspace/tools/bin/rclone"))
+    else "rclone")
 DEFAULT_SUBPATH = "docren/sorted"
 
 
 def rclone(*args, check=True, timeout=900):
-    proc = subprocess.run(["rclone"] + list(args), capture_output=True, text=True,
+    proc = subprocess.run([RCLONE_BIN] + list(args), capture_output=True, text=True,
                           timeout=timeout)
     if check and proc.returncode != 0:
         raise RuntimeError(f"rclone {' '.join(args)} rc={proc.returncode}\n"

@@ -1,22 +1,19 @@
 #!/usr/bin/env python3
-"""Email the blood pressure CSV database after a new record is logged.
+"""Email the blood-pressure CSV database via a Gmail send CLI.
 
-Config comes from real environment variables first, then the skill-local
-.env file next to this skill's root. See .env.example for every key.
-
-Sending uses a Himalaya-style mail CLI:
-    <BP_MAIL_CLI> message send --account <BP_MAIL_ACCOUNT>
-with the RFC822 message piped on stdin (no positional arg).
+Set BP_GMAIL_CLI to a command that accepts:
+  <cli> gmail +send --to ... --subject ... --body ... --attach ...
+Run automatically after each new record if the user asked for that.
 """
 import csv
 import os
 import subprocess
 import sys
 import zipfile
-from email.message import EmailMessage
 from pathlib import Path
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
+DEFAULT_GMAIL_CLI = ""
 
 
 def load_env() -> dict:
@@ -54,42 +51,34 @@ def main() -> int:
             "pulse {pulse_bpm} bpm".format(**latest)
         )
     body = "\n".join(body_lines) + "\n"
-
-    msg = EmailMessage()
-    if cfg.get("BP_MAIL_FROM"):
-        msg["From"] = cfg["BP_MAIL_FROM"]
-    msg["To"] = mail_to
-    msg["Subject"] = cfg.get("BP_MAIL_SUBJECT") or "blood-pressure database"
-    msg.set_content(body)
+    subject = cfg.get("BP_MAIL_SUBJECT") or "blood-pressure database"
 
     threshold = int(cfg.get("BP_ZIP_THRESHOLD_KB") or 500) * 1024
-    data = csv_path.read_bytes()
-    if len(data) > threshold:
-        zip_path = csv_path.with_suffix(".zip")
-        with zipfile.ZipFile(zip_path, "w", zipfile.ZIP_DEFLATED) as zf:
+    if csv_path.stat().st_size > threshold:
+        attach_path = csv_path.with_suffix(".zip")
+        with zipfile.ZipFile(attach_path, "w", zipfile.ZIP_DEFLATED) as zf:
             zf.write(csv_path, arcname=csv_path.name)
-        payload = zip_path.read_bytes()
-        maintype, subtype, filename = "application", "zip", zip_path.name
     else:
-        payload = data
-        maintype, subtype, filename = "text", "csv", csv_path.name
+        attach_path = csv_path
 
-    msg.add_attachment(payload, maintype=maintype, subtype=subtype, filename=filename)
-    # Receiving clients that name attachments only from Content-Type name=
-    # need it alongside Content-Disposition filename=.
-    for part in msg.iter_attachments():
-        part.set_param("name", filename, header="Content-Type")
-
-    cmd = [cfg.get("BP_MAIL_CLI") or "himalaya", "message", "send"]
-    if cfg.get("BP_MAIL_ACCOUNT"):
-        cmd += ["--account", cfg["BP_MAIL_ACCOUNT"]]
-    result = subprocess.run(cmd, input=msg.as_bytes(), capture_output=True)
+    cmd = [
+        cfg.get("BP_GMAIL_CLI") or DEFAULT_GMAIL_CLI,
+        "gmail",
+        "+send",
+        "--to", mail_to,
+        "--subject", subject,
+        "--body", body,
+        "--attach", str(attach_path),
+    ]
+    if cfg.get("BP_GMAIL_ACCOUNT"):
+        cmd += ["--account", cfg["BP_GMAIL_ACCOUNT"]]
+    result = subprocess.run(cmd, capture_output=True)
     sys.stdout.write(result.stdout.decode(errors="replace"))
     sys.stderr.write(result.stderr.decode(errors="replace"))
     if result.returncode != 0:
         print("SEND FAILED", file=sys.stderr)
         return result.returncode
-    print(f"Sent {filename} ({len(payload)} bytes) to {mail_to}")
+    print(f"Sent {attach_path.name} ({attach_path.stat().st_size} bytes) to {mail_to}")
     return 0
 
 

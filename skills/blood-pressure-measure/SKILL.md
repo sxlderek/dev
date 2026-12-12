@@ -1,7 +1,7 @@
 ---
 name: blood-pressure-measure
 description: "Log home blood pressure readings to a CSV database, remind daily to measure, email the database after each new record, and generate summary reports on request."
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -15,9 +15,8 @@ when asked.
 
 ## Files
 
-- `scripts/send_bp_email.py` — emails the CSV database (zips it first when it
-  exceeds the configured size threshold). Reads all config from the
-  environment or this skill's `.env`.
+- `scripts/send_bp_email.py` — emails the CSV database via the configured Gmail send command (zips it first when it exceeds the configured size
+  threshold). Reads all config from the environment or this skill's `.env`.
 - `.env` — live config, **chmod 600, never publish or quote its values**.
   `.env.example` documents every key.
 - The CSV database itself lives wherever `BP_CSV_PATH` points (default
@@ -41,10 +40,9 @@ date,time,systolic_mmhg,diastolic_mmhg,pulse_bpm,device,notes
 |---|---|---|
 | `BP_CSV_PATH` | Path of the CSV database | `data/blood_pressure_log.csv` in this skill dir |
 | `BP_MAIL_TO` | Recipient of the database email (required) | — |
-| `BP_MAIL_FROM` | Sender address | mail CLI account default |
 | `BP_MAIL_SUBJECT` | Subject of the database email | `blood-pressure database` |
-| `BP_MAIL_CLI` | Mail CLI binary that accepts `message send --account <acct>` with the RFC822 message on stdin (Himalaya convention) | `himalaya` |
-| `BP_MAIL_ACCOUNT` | Account name for the mail CLI | CLI default |
+| `BP_GMAIL_CLI` | Gmail send CLI command | (required, no default) |
+| `BP_GMAIL_ACCOUNT` | Gmail account ID (optional; omit for default account) | CLI default |
 | `BP_ZIP_THRESHOLD_KB` | Zip the CSV before sending when it grows past this size | `500` |
 | `BP_REMINDER_TIME` | Daily reminder time (local, 24h) | `11:00` |
 
@@ -52,9 +50,9 @@ date,time,systolic_mmhg,diastolic_mmhg,pulse_bpm,device,notes
 
 1. Create the CSV with just the header row at `BP_CSV_PATH`.
 2. Copy `.env.example` to `.env`, fill in the real values, `chmod 600 .env`.
-3. Create a daily reminder at `BP_REMINDER_TIME` with the agent's scheduling
-   tool: remind the user to take a blood-pressure measurement and to reply
-   with the numbers or a photo of the monitor.
+3. Create a daily reminder at `BP_REMINDER_TIME` with your agent's cron tool
+   remind the user to take a blood-pressure
+   measurement and to reply with the numbers or a photo of the monitor.
 
 ## Workflow
 
@@ -63,21 +61,32 @@ date,time,systolic_mmhg,diastolic_mmhg,pulse_bpm,device,notes
 1. Extract systolic, diastolic and pulse from the user's photo (vision) or
    message. Read the values back to the user if there is any doubt.
 2. Append one row to the CSV with the local date/time.
-3. Run the email step (below) — it is part of logging, not optional.
-4. Confirm to the user: the values recorded and that the database was emailed.
+3. Run the email step (below) immediately — it is part of logging, not
+   optional, and the user's standing instruction (2026-12-12) is to send it
+   automatically without asking him to confirm in chat first.
+4. Confirm to the user: the values recorded and whether the database email
+   was sent or failed.
 
 ### Email after every record (standing rule)
 
-After each new record is successfully appended, run:
+After each new record is successfully appended, prepare the database email:
+recipient `BP_MAIL_TO`, subject `BP_MAIL_SUBJECT`, body with record count +
+latest reading, attachment the CSV — or a `.zip` of it when the file exceeds
+`BP_ZIP_THRESHOLD_KB`.
+
+the user's standing instruction (2026-12-12): always send this email
+automatically after each new record — do not ask him to type "send" or
+approve again in chat. Run immediately after appending the row:
 
 ```bash
 python3 scripts/send_bp_email.py
 ```
 
-The script composes a short body (record count + latest reading), attaches
-the CSV — or a `.zip` of it when the file exceeds `BP_ZIP_THRESHOLD_KB` — and
-sends it to `BP_MAIL_TO` with subject `BP_MAIL_SUBJECT`. A failed send does
-not undo the logged record; report the failure and retry on the next record.
+The script sends through the connected Gmail account with
+`<BP_GMAIL_CLI> gmail +send --to ... --subject ... --body ... --attach ...`.
+A failed send does not undo the logged
+record; report the failure plainly and do not resend without checking
+whether the first send actually went out.
 
 ### Reports (on request)
 
@@ -98,6 +107,6 @@ Noting how averages compare with commonly used home targets (e.g. below
 
 ## Portability
 
-Needs: Python 3 (standard library only for the script) and a Himalaya-style
-mail CLI (`himalaya` is the reference implementation). The reminder uses
-whatever scheduling the host agent provides.
+Needs: Python 3 (standard library only for
+the script), the configured Gmail send command,
+and your agent's scheduler for the daily reminder.

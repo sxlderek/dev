@@ -37,6 +37,11 @@ import json
 import subprocess
 
 REMOTE = os.environ.get("RCLONE_REMOTE", "onedrive")
+RCLONE_BIN = os.environ.get(
+    "RCLONE_BIN",
+    os.path.expanduser("~/workspace/tools/bin/rclone")
+    if os.path.exists(os.path.expanduser("~/workspace/tools/bin/rclone"))
+    else "rclone")
 ROOT = os.environ.get("RCLONE_DOCREN_ROOT", "docren").strip("/")
 BASE = os.environ.get("DOCREN_WORK",
     os.path.join(os.path.expanduser("~"), ".cache", "docren"))
@@ -53,7 +58,7 @@ DOC_EXT = (".pdf", ".docx", ".doc", ".jpg", ".jpeg", ".png", ".tif", ".tiff")
 # --------------------------------------------------------------------------- helpers
 
 def rclone(*args, check=True, timeout=900):
-    proc = subprocess.run(["rclone"] + list(args), capture_output=True, text=True,
+    proc = subprocess.run([RCLONE_BIN] + list(args), capture_output=True, text=True,
                           timeout=timeout)
     if check and proc.returncode != 0:
         raise RuntimeError(f"rclone {' '.join(args)} rc={proc.returncode}\n"

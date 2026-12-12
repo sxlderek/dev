@@ -19,13 +19,13 @@ Image hosting and management via GitHub API, providing PicX-style features witho
 
 ## Prerequisites
 
-- `IMGX_TOKEN` in the Hermes `.env` file (a GitHub personal access token with `repo` scope — same token PicX web UI uses)
+- `IMGX_TOKEN` in your `.env` file (a GitHub personal access token with `repo` scope — same token PicX web UI uses)
 - `magick` (ImageMagick) for compression and watermarking
 - GitHub repo for hosting (default: `<OWNER>/<REPO>`)
 
 ## Authentication
 
-The script reads `IMGX_TOKEN` from `~/AppData/Local/hermes/.env` (Windows) or `~/.hermes/.env` (Linux/macOS).
+The script reads `IMGX_TOKEN` from your skill `.env`.
 
 ### Personal Access Token (PAT) Issues
 
@@ -174,3 +174,9 @@ After renaming, update your local remote and any hardcoded repo references. The 
 - Auto-generates unique filenames with timestamp hash on name collision
 - Converts to JPG when `--name` ends in `.jpg`/`.jpeg` and source is a different format
 - Supports: PNG, JPG, JPEG, GIF, WebP, BMP, TIFF, SVG
+
+## Notes
+
+- Upload directory is year-based: `picx<YY>` (last two digits of current year, e.g. `picx26` in 2026, `picx27` in 2027); script computes it from the date, `--dir` overrides.
+- Compress/convert/watermark use ImageMagick (`magick` or IM6 `convert`) when present, else a Pillow fallback.
+- Auth: GitHub PAT via `IMGX_TOKEN` env or your agent's credential vault; never commit it.

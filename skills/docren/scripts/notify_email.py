@@ -30,12 +30,30 @@ import subprocess
 import sys
 import time
 
+def _load_env():
+    """Load skill .env (next to scripts/) for keys not already in environ."""
+    env_path = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", ".env")
+    try:
+        with open(env_path) as f:
+            for line in f:
+                line = line.strip()
+                if not line or line.startswith("#") or "=" not in line:
+                    continue
+                k, v = line.split("=", 1)
+                os.environ.setdefault(k.strip(), v.strip())
+    except OSError:
+        pass
+
+
+_load_env()
+
 SPOOL_DIR = os.environ.get("DOCREN_SPOOL_DIR",
     os.path.join(os.path.expanduser("~"), ".cache", "docren", "mail_spool"))
 ATTACHMENT_MAX_BYTES = 20 * 1024 * 1024  # conservative SMTP cap
 DEFAULT_TO = os.environ.get("DOCREN_NOTIFY_TO", "")
-HIMALAYA = os.environ.get("HIMALAYA_BIN", "himalaya")
-ACCOUNT = os.environ.get("HIMALAYA_ACCOUNT", "")
+HIMALAYA_BIN = os.environ.get("HIMALAYA_BIN",
+    os.path.join(os.path.expanduser("~"), "workspace", "tools", "bin", "himalaya"))
+HIMALAYA_ACCOUNT = os.environ.get("HIMALAYA_ACCOUNT", "")
 FROM_ADDR = os.environ.get("DOCREN_NOTIFY_FROM", "")
 
 
@@ -81,19 +99,20 @@ def build_message(filename, meta, file_path=None, omit_note=None):
     return msg
 
 
-def smtp_send(msg):
-    """Send via himalaya CLI (owns SMTP creds). Returns (ok, error)."""
-    raw = msg.as_string()
+def smtp_send(msg, file_path=None, omit_note=None):
+    """Send via Himalaya (account from HIMALAYA_ACCOUNT env).
+
+    Raw RFC822 (with attachment) is piped to `himalaya message send`.
+    """
+    cmd = [HIMALAYA_BIN, "message", "send", "--account", HIMALAYA_ACCOUNT]
     try:
-        proc = subprocess.run(
-            [HIMALAYA, "message", "send"] +
-            (["--account", ACCOUNT] if ACCOUNT else []),
-            input=raw, capture_output=True, text=True, timeout=120,
-        )
+        proc = subprocess.run(cmd, input=msg.as_bytes(),
+                              capture_output=True, timeout=180)
     except Exception as e:  # timeout, binary missing...
         return False, f"himalaya invocation failed: {e}"
     if proc.returncode != 0:
-        return False, (proc.stderr or proc.stdout).strip()[:500]
+        err = (proc.stderr or proc.stdout).decode(errors="replace").strip()
+        return False, err[:500]
     return True, ""
 
 
@@ -132,7 +151,7 @@ def send_one(filename, meta, file_path, spool_only=False):
         return {"status": "spooled", "spool_path": p}
 
     msg = build_message(filename, meta, file_path, omit_note)
-    ok, err = smtp_send(msg)
+    ok, err = smtp_send(msg, file_path, omit_note)
     if ok:
         return {"status": "sent", "attachment": "included" if not omit_note else "omitted-size"}
     p = spool(filename, meta, file_path or "")
@@ -166,7 +185,7 @@ def flush():
                             "error": f"spooled file no longer exists: {fp}"})
             continue
         msg = build_message(entry["filename"], entry.get("meta", {}), fp)
-        ok, err = smtp_send(msg)
+        ok, err = smtp_send(msg, fp)
         if ok:
             os.remove(p)
             sent += 1
@@ -206,9 +225,12 @@ def main():
     i = 0
     while i < len(args):
         k = args[i].lstrip("-").replace("-", "_")
-        v = args[i + 1]
-        opts[k] = v
-        i += 2
+        if k in ("spool_only",) or i + 1 >= len(args) or args[i + 1].startswith("--"):
+            opts[k] = True
+            i += 1
+        else:
+            opts[k] = args[i + 1]
+            i += 2
 
     file_path = opts.get("file")
     filename = os.path.basename(file_path) if file_path else opts.get("filename")
