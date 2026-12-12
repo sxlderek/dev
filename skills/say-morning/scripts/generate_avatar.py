@@ -98,7 +98,7 @@ ACCESSORIES = [
 
 
 def generate_avatar(team_name=None, text="早晨", output_path=None):
-    api_key = os.environ.get("UNOROUTER_API_KEY") or os.environ.get("HERMES_CUSTOM_API_UNOROUTER_COM_API_KEY")
+    api_key = os.environ.get("UNOROUTER_API_KEY")
     if not api_key:
         print("ERROR: UNOROUTER_API_KEY not set in environment", file=sys.stderr)
         return None
