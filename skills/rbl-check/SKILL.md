@@ -1,14 +1,15 @@
 ---
 name: rbl-check
 description: Use when the user asks to check an IP or domain against RBL/DNSBL blacklists (e.g. "rbl-check <ip-or-domain>", "is my mail server blacklisted"), or for scheduled blacklist monitoring of mail servers.
-version: 1.0.0
+version: 1.0.1
 ---
 
 # rbl-check
 
-Check IPs/domains against 15 major DNSBLs: Spamhaus ZEN, SpamCop, Barracuda,
-SORBS, PSBL, CBL, UCEPROTECT-1, Truncate, Mailspike, InterServer, S5H,
-DroneBL, Blocklist.de, Anonmails, 0spam.
+Check IPs/domains against 14 major DNSBLs: Spamhaus ZEN, SpamCop, Barracuda,
+PSBL, CBL, UCEPROTECT-1, Truncate, Mailspike, InterServer, S5H,
+DroneBL, Blocklist.de, Anonmails, 0spam. (SORBS removed: shut down
+2024-06-05, permanent false-clean.)
 
 ## Run
 
@@ -17,14 +18,19 @@ python3 scripts/rbl_check.py <ip-or-domain> [more...]
 ```
 
 - Domain input resolves MX host IPs first, then A records.
-- Queries use DNS-over-HTTPS (Google, Cloudflare fallback) so results are
-  real even where local DNS is proxied/synthetic. Never use local `dig` A
-  answers for DNSBL checks in such environments.
+- Queries use DNS-over-HTTPS so results are real even where local DNS is
+  proxied/synthetic. Never use local `dig` A answers for DNSBL checks in
+  such environments.
 - Output per IP: `[ok]`, `[LISTED]` with return codes + TXT reason, or
   `[error]`, plus a summary line. Exit 1 if listed anywhere.
 - `127.255.255.x` answers are DNSBL error codes (e.g. Spamhaus refusing
   public-resolver queries), reported as error, never as a listing.
-  Authoritative Spamhaus checks need their free DQS key + private resolver.
+  Spamhaus/CBL are queried via Cloudflare DoH first: Google DoH turns the
+  refusal into silent NXDOMAIN, i.e. a false "clean". So without a key,
+  Spamhaus/CBL report ERROR (unverified), never clean.
+- Authoritative Spamhaus: set `SPAMHAUS_DQS_KEY` (free Data Query Service
+  key, portal.spamhaus.com) and ZEN is queried as
+  `<key>.zen.dq.spamhaus.net` through any resolver. Never print the key.
 
 ## Report
 

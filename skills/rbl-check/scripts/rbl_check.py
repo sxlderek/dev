@@ -7,19 +7,23 @@ Usage:
 
 Queries go over DNS-over-HTTPS (Google, Cloudflare fallback) so results are
 real even where local DNS is proxied/synthetic. Note: Spamhaus refuses
-queries arriving via public resolvers (returns 127.255.255.254); those are
-reported as ERROR, not as listings. For authoritative Spamhaus checks use
-their free Data Query Service (DQS) key with a private resolver.
+queries arriving via public resolvers. Via Cloudflare DoH that refusal is
+127.255.255.254 (reported as ERROR); via Google DoH it is a silent NXDOMAIN
+that looks exactly like "clean" -- so Spamhaus/CBL zones are queried via
+Cloudflare first. For authoritative Spamhaus checks set SPAMHAUS_DQS_KEY
+(free Data Query Service key); ZEN is then queried as
+<key>.zen.dq.spamhaus.net, which answers through any resolver.
 
 Exit code: 0 = clean everywhere checked, 1 = listed somewhere, 2 = usage error.
 """
-import argparse, concurrent.futures, ipaddress, json, sys, urllib.parse, urllib.request
+import argparse, concurrent.futures, ipaddress, json, os, sys, urllib.parse, urllib.request
 
 ZONES = [
     ("Spamhaus ZEN", "zen.spamhaus.org"),
     ("SpamCop", "bl.spamcop.net"),
     ("Barracuda", "b.barracudacentral.org"),
-    ("SORBS", "dnsbl.sorbs.net"),
+    # SORBS removed 2026-12-14: shut down 2024-06-05, zone returns NXDOMAIN
+    # for everything including its test entry, i.e. permanent false "clean".
     ("PSBL", "psbl.surriel.com"),
     ("CBL", "cbl.abuseat.org"),
     ("UCEPROTECT-1", "dnsbl-1.uceprotect.net"),
@@ -37,10 +41,15 @@ ZONES = [
 # (Spamhaus: 252 typo, 253 rate-limited, 254 public-resolver refused, 255 excessive queries)
 ERROR_PREFIX = "127.255.255."
 
-def doh(name, rtype="A"):
+SPAMHAUS_ZONES = {"zen.spamhaus.org", "cbl.abuseat.org"}
+
+def doh(name, rtype="A", cloudflare_first=False):
     """Resolve via DoH. Returns list of answer strings ([] = NXDOMAIN/no data)."""
-    for url in (f"https://dns.google/resolve?name={urllib.parse.quote(name)}&type={rtype}",
-                f"https://cloudflare-dns.com/dns-query?name={urllib.parse.quote(name)}&type={rtype}"):
+    urls = (f"https://dns.google/resolve?name={urllib.parse.quote(name)}&type={rtype}",
+            f"https://cloudflare-dns.com/dns-query?name={urllib.parse.quote(name)}&type={rtype}")
+    if cloudflare_first:
+        urls = urls[::-1]
+    for url in urls:
         try:
             req = urllib.request.Request(url, headers={"accept": "application/dns-json",
                                                         "User-Agent": "rbl-check/1.0"})
@@ -55,8 +64,13 @@ def doh(name, rtype="A"):
 
 def check_zone(ip, name, zone):
     rev = ".".join(reversed(ip.split(".")))
+    dqs_key = os.environ.get("SPAMHAUS_DQS_KEY", "").strip()
+    if zone == "zen.spamhaus.org" and dqs_key:
+        zone = f"{dqs_key}.zen.dq.spamhaus.net"
     qname = f"{rev}.{zone}"
-    ans = doh(qname, "A")
+    # Google DoH turns a Spamhaus public-resolver refusal into silent
+    # NXDOMAIN (= false clean); Cloudflare DoH surfaces 127.255.255.254.
+    ans = doh(qname, "A", cloudflare_first=zone in SPAMHAUS_ZONES)
     if ans is None:
         return name, zone, "ERROR", "resolver unreachable"
     if not ans:
