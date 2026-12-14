@@ -1,0 +1,668 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <meta name="description" content="Generate time-based one-time passwords (TOTP) locally in your browser." />
+    <link rel="icon" href="data:," />
+    <title>TOTP Token Generator</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #f4f5f7;
+        --surface: #ffffff;
+        --surface-2: #eef0f4;
+        --text: #16181d;
+        --muted: #5b6068;
+        --border: #dde0e6;
+        --accent: #2f5cff;
+        --accent-soft: rgba(47, 92, 255, 0.14);
+        --error: #b42318;
+        --error-soft: rgba(180, 35, 24, 0.08);
+        --toast-bg: #16181d;
+        --toast-text: #ffffff;
+        --shadow: 0 1px 2px rgba(22, 24, 29, 0.05), 0 12px 32px -12px rgba(22, 24, 29, 0.18);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0e1013;
+          --surface: #171a1f;
+          --surface-2: #1f232a;
+          --text: #eceef2;
+          --muted: #9aa1ad;
+          --border: #2a2f37;
+          --accent: #5b82ff;
+          --accent-soft: rgba(91, 130, 255, 0.18);
+          --error: #ff8a7a;
+          --error-soft: rgba(255, 138, 122, 0.1);
+          --toast-bg: #eceef2;
+          --toast-text: #16181d;
+          --shadow: 0 1px 2px rgba(0, 0, 0, 0.4), 0 12px 32px -12px rgba(0, 0, 0, 0.55);
+        }
+      }
+      * { box-sizing: border-box; }
+      html { -webkit-text-size-adjust: 100%; }
+      body {
+        margin: 0;
+        min-height: 100dvh;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 28px 18px;
+        padding-bottom: max(28px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        background: var(--bg);
+        color: var(--text);
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+        line-height: 1.5;
+      }
+      ::selection { background: var(--accent); color: #ffffff; }
+      .card {
+        width: 100%;
+        max-width: 640px;
+        background: var(--surface);
+        border: 1px solid var(--border);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 36px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(26px, 4.5vw, 34px);
+        font-weight: 750;
+        letter-spacing: -0.025em;
+        line-height: 1.15;
+        text-wrap: balance;
+      }
+      .hint {
+        margin: 10px 0 0;
+        color: var(--muted);
+        font-size: 15px;
+        text-wrap: pretty;
+      }
+      form { margin-top: 28px; }
+      .field { margin-bottom: 18px; }
+      .field-row {
+        display: grid;
+        grid-template-columns: 1fr 1fr;
+        gap: 16px;
+      }
+      .field-row .field { margin-bottom: 0; }
+      label {
+        display: block;
+        margin-bottom: 7px;
+        font-size: 14.5px;
+        font-weight: 600;
+      }
+      input {
+        width: 100%;
+        min-height: 48px;
+        padding: 11px 14px;
+        border: 1px solid transparent;
+        border-radius: 14px;
+        background: var(--surface-2);
+        color: var(--text);
+        font: inherit;
+        font-size: 16px;
+        outline: none;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      input.mono {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: 15px;
+        letter-spacing: 0.04em;
+      }
+      input:focus {
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .token-panel {
+        position: relative;
+        margin-top: 26px;
+        padding: 20px 22px 24px;
+        background: var(--surface-2);
+        border: 1px solid transparent;
+        border-radius: 16px;
+        transition: border-color 0.15s ease, background 0.15s ease;
+      }
+      .token-panel.error {
+        border-color: var(--error);
+        background: var(--error-soft);
+      }
+      .countdown {
+        margin: 0;
+        padding-right: 52px;
+        color: var(--muted);
+        font-size: 14px;
+        font-variant-numeric: tabular-nums;
+      }
+      .progress {
+        height: 6px;
+        margin-top: 10px;
+        border-radius: 999px;
+        background: var(--border);
+        overflow: hidden;
+      }
+      .progress-fill {
+        height: 100%;
+        width: 100%;
+        border-radius: 999px;
+        background: var(--accent);
+        transition: width 1s linear;
+      }
+      .token-panel.error .progress-fill { background: var(--error); }
+      .copy-btn {
+        position: absolute;
+        top: 12px;
+        right: 12px;
+        width: 44px;
+        height: 44px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        border: 0;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        transition: color 0.15s ease, background 0.15s ease;
+      }
+      .copy-btn:hover:not(:disabled) { color: var(--text); background: var(--accent-soft); }
+      .copy-btn:focus-visible {
+        outline: none;
+        color: var(--text);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .copy-btn:disabled { opacity: 0.35; cursor: default; }
+      .copy-btn svg { width: 20px; height: 20px; flex: none; }
+      .copy-btn .icon-check { display: none; color: var(--accent); }
+      .copy-btn.copied .icon-copy { display: none; }
+      .copy-btn.copied .icon-check { display: block; }
+      .token-value {
+        display: block;
+        width: 100%;
+        margin: 14px 0 0;
+        padding: 4px 0 0;
+        border: 0;
+        background: transparent;
+        color: var(--text);
+        font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+        font-size: min(56px, 14vw);
+        font-weight: 600;
+        letter-spacing: 0.08em;
+        font-variant-numeric: tabular-nums;
+        text-align: center;
+        cursor: pointer;
+        border-radius: 12px;
+      }
+      .token-value:focus-visible {
+        outline: none;
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .token-value:disabled { cursor: default; }
+      .token-panel.error .token-value {
+        color: var(--error);
+        font-family: inherit;
+        font-size: 26px;
+        font-weight: 700;
+        letter-spacing: -0.01em;
+        padding-top: 16px;
+      }
+      .error-msg {
+        display: none;
+        margin: 8px 0 0;
+        color: var(--error);
+        font-size: 14px;
+        text-align: center;
+        text-wrap: pretty;
+      }
+      .token-panel.error .error-msg { display: block; }
+      .token-note {
+        margin: 8px 0 0;
+        color: var(--muted);
+        font-size: 13px;
+        text-align: center;
+      }
+      .token-panel.error .token-note { display: none; }
+      footer {
+        margin-top: 26px;
+        padding-top: 18px;
+        border-top: 1px solid var(--border);
+        color: var(--muted);
+        font-size: 13.5px;
+        text-align: center;
+      }
+      footer p { margin: 0; }
+      footer .attribution { margin-top: 4px; font-size: 12.5px; }
+      footer a {
+        color: var(--muted);
+        text-decoration: underline;
+        text-underline-offset: 2px;
+        padding: 6px 2px;
+      }
+      footer a:hover { color: var(--text); }
+      footer a:focus-visible {
+        outline: none;
+        border-radius: 6px;
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      .toast {
+        position: fixed;
+        left: 50%;
+        bottom: max(24px, env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px));
+        transform: translate(-50%, 16px);
+        max-width: calc(100vw - 36px);
+        padding: 10px 18px;
+        border-radius: 999px;
+        background: var(--toast-bg);
+        color: var(--toast-text);
+        font-size: 14.5px;
+        font-weight: 600;
+        font-variant-numeric: tabular-nums;
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s ease;
+        z-index: 10;
+      }
+      .toast.show { opacity: 1; transform: translate(-50%, 0); }
+      @media (max-width: 560px) {
+        body { padding: 18px 14px; align-items: flex-start; }
+        .card { padding: 26px 22px; border-radius: 18px; }
+        .field-row { grid-template-columns: 1fr; gap: 18px; }
+        .token-panel { padding: 18px 16px 20px; }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        *, *::before, *::after { transition: none !important; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="card">
+      <h1>TOTP Token Generator</h1>
+      <p class="hint">
+        Enter a base32 secret key to generate a time-based one-time password.
+        Your secret never leaves the browser — tokens are generated locally on this device.
+      </p>
+
+      <form id="totp-form" autocomplete="off" novalidate>
+        <div class="field">
+          <label for="secret">Your Secret Key</label>
+          <input
+            id="secret"
+            class="mono"
+            type="text"
+            value="JBSWY3DPEHPK3PXP"
+            autocapitalize="characters"
+            autocomplete="off"
+            autocorrect="off"
+            spellcheck="false"
+            aria-describedby="token-error"
+          />
+        </div>
+        <div class="field-row">
+          <div class="field">
+            <label for="digits">Number of Digits</label>
+            <input id="digits" type="number" value="6" min="1" max="10" step="1" inputmode="numeric" />
+          </div>
+          <div class="field">
+            <label for="period">Token Period (seconds)</label>
+            <input id="period" type="number" value="30" min="1" step="1" inputmode="numeric" />
+          </div>
+        </div>
+      </form>
+
+      <section class="token-panel" id="token-panel" aria-label="Current token">
+        <p class="countdown" id="countdown">Updating in 30 seconds</p>
+        <div
+          class="progress"
+          id="progress"
+          role="progressbar"
+          aria-label="Time until the token updates"
+          aria-valuemin="0"
+          aria-valuemax="30"
+          aria-valuenow="30"
+        >
+          <div class="progress-fill" id="progress-fill"></div>
+        </div>
+        <button class="copy-btn" id="copy-btn" type="button" aria-label="Copy token" title="Copy token">
+          <svg class="icon-copy" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="9" y="9" width="12" height="12" rx="2"></rect>
+            <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path>
+          </svg>
+          <svg class="icon-check" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M20 6 9 17l-5-5"></path>
+          </svg>
+        </button>
+        <button class="token-value" id="token" type="button" title="Copy token" aria-live="off">------</button>
+        <p class="error-msg" id="token-error" role="alert"></p>
+        <p class="token-note">Tap the token to copy it</p>
+      </section>
+
+      <footer>
+        <p>Powered by sxl.net</p>
+        <p class="attribution">
+          Based on <a href="https://github.com/jaden/totp-generator" rel="noopener">jaden/totp-generator</a> (GPL-3.0)
+        </p>
+      </footer>
+    </main>
+
+    <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        'use strict';
+
+        var DEFAULT_SECRET = 'JBSWY3DPEHPK3PXP';
+        var ALGORITHMS = {
+          SHA1: 'SHA-1',
+          SHA224: 'SHA-224',
+          SHA256: 'SHA-256',
+          SHA384: 'SHA-384',
+          SHA512: 'SHA-512'
+        };
+
+        var secretInput = document.getElementById('secret');
+        var digitsInput = document.getElementById('digits');
+        var periodInput = document.getElementById('period');
+        var panel = document.getElementById('token-panel');
+        var tokenEl = document.getElementById('token');
+        var errorEl = document.getElementById('token-error');
+        var countdownEl = document.getElementById('countdown');
+        var progressEl = document.getElementById('progress');
+        var progressFill = document.getElementById('progress-fill');
+        var copyBtn = document.getElementById('copy-btn');
+        var toast = document.getElementById('toast');
+
+        var algorithm = 'SHA1';
+        var currentToken = '';
+        var toastTimer = null;
+        var copyTimer = null;
+        var tickSeq = 0;
+
+        function safeDecode(value) {
+          try { return decodeURIComponent(value); } catch (e) { return value; }
+        }
+
+        // Original order: hash fragment first, then query parameters override it.
+        function applyUrlParameters() {
+          var hash = window.location.hash || '';
+          if (hash.length > 1) {
+            var fromHash = hash.slice(1);
+            if (fromHash.charAt(0) === '/') fromHash = fromHash.slice(1);
+            if (fromHash) secretInput.value = safeDecode(fromHash);
+          }
+          var params = new URLSearchParams(window.location.search);
+          if (params.has('key')) secretInput.value = params.get('key');
+          if (params.has('digits')) digitsInput.value = params.get('digits');
+          if (params.has('period')) periodInput.value = params.get('period');
+          if (params.has('algorithm')) {
+            algorithm = String(params.get('algorithm')).toUpperCase().replace(/-/g, '');
+          }
+          // Scrub the address bar so the secret/parameters don't stay visible
+          // in the URL, history, or screenshots. Fields already hold the values.
+          if (window.location.search || window.location.hash) {
+            try {
+              window.history.replaceState(null, '', window.location.pathname);
+            } catch (e) { /* leave URL as-is if history access is restricted */ }
+          }
+        }
+
+        function base32Decode(input) {
+          var clean = String(input).replace(/\s+/g, '').toUpperCase().replace(/=+$/, '');
+          if (!clean) throw new Error('Enter a secret key to generate a token.');
+          if (!/^[A-Z2-7]+$/.test(clean)) {
+            throw new Error('Invalid secret key — use base32 characters only (A–Z and 2–7).');
+          }
+          var rem = clean.length % 8;
+          if (rem === 1 || rem === 3 || rem === 6) {
+            throw new Error('Invalid secret key — its length is not valid base32.');
+          }
+          var alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZ234567';
+          var bytes = [];
+          var bits = 0;
+          var value = 0;
+          for (var i = 0; i < clean.length; i++) {
+            value = (value << 5) | alphabet.indexOf(clean.charAt(i));
+            bits += 5;
+            if (bits >= 8) {
+              bits -= 8;
+              bytes.push((value >>> bits) & 0xff);
+            }
+          }
+          if (!bytes.length) throw new Error('Invalid secret key — it is too short.');
+          return new Uint8Array(bytes);
+        }
+
+        function parsePositiveInt(raw, label, min, max) {
+          var text = String(raw).trim();
+          if (!/^\d+$/.test(text)) {
+            throw new Error(label + ' must be a whole number between ' + min + ' and ' + max + '.');
+          }
+          var n = parseInt(text, 10);
+          if (n < min || n > max) {
+            throw new Error(label + ' must be between ' + min + ' and ' + max + '.');
+          }
+          return n;
+        }
+
+        // SHA-224 is not offered by WebCrypto, so HMAC-SHA-224 falls back to
+        // this compact SHA-256-family implementation (different IV, truncated).
+        var SHA256_K = [
+          0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
+          0xd807aa98, 0x12835b01, 0x243185be, 0x550c7dc3, 0x72be5d74, 0x80deb1fe, 0x9bdc06a7, 0xc19bf174,
+          0xe49b69c1, 0xefbe4786, 0x0fc19dc6, 0x240ca1cc, 0x2de92c6f, 0x4a7484aa, 0x5cb0a9dc, 0x76f988da,
+          0x983e5152, 0xa831c66d, 0xb00327c8, 0xbf597fc7, 0xc6e00bf3, 0xd5a79147, 0x06ca6351, 0x14292967,
+          0x27b70a85, 0x2e1b2138, 0x4d2c6dfc, 0x53380d13, 0x650a7354, 0x766a0abb, 0x81c2c92e, 0x92722c85,
+          0xa2bfe8a1, 0xa81a664b, 0xc24b8b70, 0xc76c51a3, 0xd192e819, 0xd6990624, 0xf40e3585, 0x106aa070,
+          0x19a4c116, 0x1e376c08, 0x2748774c, 0x34b0bcb5, 0x391c0cb3, 0x4ed8aa4a, 0x5b9cca4f, 0x682e6ff3,
+          0x748f82ee, 0x78a5636f, 0x84c87814, 0x8cc70208, 0x90befffa, 0xa4506ceb, 0xbef9a3f7, 0xc67178f2
+        ];
+
+        function rotr(x, n) { return (x >>> n) | (x << (32 - n)); }
+
+        function sha224(bytes) {
+          var H = [0xc1059ed8, 0x367cd507, 0x3070dd17, 0xf70e5939, 0xffc00b31, 0x68581511, 0x64f98fa7, 0xbefa4fa4];
+          var bitLen = bytes.length * 8;
+          var paddedLen = (((bytes.length + 9 + 63) >> 6) << 6);
+          var msg = new Uint8Array(paddedLen);
+          msg.set(bytes);
+          msg[bytes.length] = 0x80;
+          var view = new DataView(msg.buffer);
+          view.setUint32(paddedLen - 4, bitLen >>> 0);
+          view.setUint32(paddedLen - 8, Math.floor(bitLen / 4294967296));
+          var w = new Array(64);
+          for (var block = 0; block < paddedLen; block += 64) {
+            var t;
+            for (t = 0; t < 16; t++) w[t] = view.getUint32(block + t * 4);
+            for (t = 16; t < 64; t++) {
+              var s0 = rotr(w[t - 15], 7) ^ rotr(w[t - 15], 18) ^ (w[t - 15] >>> 3);
+              var s1 = rotr(w[t - 2], 17) ^ rotr(w[t - 2], 19) ^ (w[t - 2] >>> 10);
+              w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0;
+            }
+            var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+            for (t = 0; t < 64; t++) {
+              var S1 = rotr(e, 6) ^ rotr(e, 11) ^ rotr(e, 25);
+              var ch = (e & f) ^ (~e & g);
+              var temp1 = (h + S1 + ch + SHA256_K[t] + w[t]) | 0;
+              var S0 = rotr(a, 2) ^ rotr(a, 13) ^ rotr(a, 22);
+              var maj = (a & b) ^ (a & c) ^ (b & c);
+              var temp2 = (S0 + maj) | 0;
+              h = g; g = f; f = e; e = (d + temp1) | 0;
+              d = c; c = b; b = a; a = (temp1 + temp2) | 0;
+            }
+            H[0] = (H[0] + a) | 0; H[1] = (H[1] + b) | 0; H[2] = (H[2] + c) | 0; H[3] = (H[3] + d) | 0;
+            H[4] = (H[4] + e) | 0; H[5] = (H[5] + f) | 0; H[6] = (H[6] + g) | 0; H[7] = (H[7] + h) | 0;
+          }
+          var out = new Uint8Array(28);
+          var outView = new DataView(out.buffer);
+          for (var i = 0; i < 7; i++) outView.setUint32(i * 4, H[i] >>> 0);
+          return out;
+        }
+
+        function hmacSha224(keyBytes, message) {
+          var blockSize = 64;
+          var key = keyBytes;
+          if (key.length > blockSize) key = sha224(key);
+          var inner = new Uint8Array(blockSize + message.length);
+          var outerPad = new Uint8Array(blockSize);
+          for (var i = 0; i < blockSize; i++) {
+            var k = i < key.length ? key[i] : 0;
+            inner[i] = k ^ 0x36;
+            outerPad[i] = k ^ 0x5c;
+          }
+          inner.set(message, blockSize);
+          var innerHash = sha224(inner);
+          var outer = new Uint8Array(blockSize + innerHash.length);
+          outer.set(outerPad);
+          outer.set(innerHash, blockSize);
+          return sha224(outer);
+        }
+
+        function hmac(algorithmName, keyBytes, message) {
+          if (algorithmName === 'SHA224') {
+            return Promise.resolve(hmacSha224(keyBytes, message));
+          }
+          return window.crypto.subtle
+            .importKey('raw', keyBytes, { name: 'HMAC', hash: { name: ALGORITHMS[algorithmName] } }, false, ['sign'])
+            .then(function (key) { return window.crypto.subtle.sign('HMAC', key, message); })
+            .then(function (sig) { return new Uint8Array(sig); });
+        }
+
+        function counterBytes(counter) {
+          var bytes = new Uint8Array(8);
+          var view = new DataView(bytes.buffer);
+          view.setUint32(0, Math.floor(counter / 4294967296));
+          view.setUint32(4, counter >>> 0);
+          return bytes;
+        }
+
+        function showError(message) {
+          currentToken = '';
+          panel.classList.add('error');
+          tokenEl.textContent = 'Invalid';
+          tokenEl.disabled = true;
+          tokenEl.removeAttribute('title');
+          errorEl.textContent = message;
+          copyBtn.disabled = true;
+        }
+
+        function showToken(token) {
+          currentToken = token;
+          panel.classList.remove('error');
+          errorEl.textContent = '';
+          tokenEl.textContent = token;
+          tokenEl.disabled = false;
+          tokenEl.title = 'Copy token';
+          var size = token.length <= 6 ? 56 : token.length <= 8 ? 48 : 40;
+          tokenEl.style.fontSize = 'min(' + size + 'px, 14vw)';
+          copyBtn.disabled = false;
+        }
+
+        function updateCountdown(period, epochSeconds) {
+          var updatingIn = period - (epochSeconds % period);
+          countdownEl.textContent =
+            'Updating in ' + updatingIn + (updatingIn === 1 ? ' second' : ' seconds');
+          progressEl.setAttribute('aria-valuemax', String(period));
+          progressEl.setAttribute('aria-valuenow', String(updatingIn));
+          progressFill.style.width = (updatingIn / period) * 100 + '%';
+        }
+
+        function tick() {
+          var seq = ++tickSeq;
+          var epochSeconds = Math.floor(Date.now() / 1000);
+          var digits, period, keyBytes;
+          try {
+            if (!ALGORITHMS.hasOwnProperty(algorithm)) {
+              throw new Error('Invalid algorithm — use SHA1, SHA224, SHA256, SHA384 or SHA512.');
+            }
+            digits = parsePositiveInt(digitsInput.value, 'Number of digits', 1, 10);
+            period = parsePositiveInt(periodInput.value, 'Token period', 1, 86400);
+            keyBytes = base32Decode(secretInput.value);
+          } catch (err) {
+            // Keep the countdown moving even while the inputs are invalid,
+            // using the period if it parsed, otherwise the default 30s.
+            var fallback = parseInt(periodInput.value, 10);
+            updateCountdown(fallback > 0 && fallback <= 86400 ? fallback : 30, epochSeconds);
+            showError(err.message);
+            return;
+          }
+
+          updateCountdown(period, epochSeconds);
+          var counter = Math.floor(epochSeconds / period);
+          hmac(algorithm, keyBytes, counterBytes(counter))
+            .then(function (hash) {
+              if (seq !== tickSeq) return;
+              var offset = hash[hash.length - 1] & 0x0f;
+              var binary =
+                ((hash[offset] & 0x7f) << 24) |
+                ((hash[offset + 1] & 0xff) << 16) |
+                ((hash[offset + 2] & 0xff) << 8) |
+                (hash[offset + 3] & 0xff);
+              var token = String(binary).padStart(digits, '0').slice(-digits);
+              showToken(token);
+            })
+            .catch(function () {
+              if (seq !== tickSeq) return;
+              showError('This browser could not generate a token for the selected algorithm.');
+            });
+        }
+
+        function showToast(message) {
+          toast.textContent = message;
+          toast.classList.add('show');
+          window.clearTimeout(toastTimer);
+          toastTimer = window.setTimeout(function () {
+            toast.classList.remove('show');
+          }, 2000);
+        }
+
+        function copyToken() {
+          if (!currentToken) return;
+          var token = currentToken;
+          function done() {
+            copyBtn.classList.add('copied');
+            window.clearTimeout(copyTimer);
+            copyTimer = window.setTimeout(function () {
+              copyBtn.classList.remove('copied');
+            }, 1600);
+            showToast('Copied ' + token);
+          }
+          function fallback() {
+            var ta = document.createElement('textarea');
+            ta.value = token;
+            ta.setAttribute('readonly', '');
+            ta.style.position = 'fixed';
+            ta.style.opacity = '0';
+            document.body.appendChild(ta);
+            ta.select();
+            try { document.execCommand('copy'); done(); }
+            catch (e) { showToast('Copy failed — token is ' + token); }
+            document.body.removeChild(ta);
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(token).then(done, fallback);
+          } else {
+            fallback();
+          }
+        }
+
+        applyUrlParameters();
+        if (!secretInput.value) secretInput.value = DEFAULT_SECRET;
+
+        [secretInput, digitsInput, periodInput].forEach(function (input) {
+          input.addEventListener('input', tick);
+        });
+        document.getElementById('totp-form').addEventListener('submit', function (event) {
+          event.preventDefault();
+          tick();
+        });
+        copyBtn.addEventListener('click', copyToken);
+        tokenEl.addEventListener('click', copyToken);
+
+        tick();
+        window.setInterval(tick, 1000);
+      })();
+    </script>
+  </body>
+</html>
