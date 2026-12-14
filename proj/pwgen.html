@@ -1,0 +1,548 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="color-scheme" content="light dark" />
+    <link rel="icon" href="data:," />
+    <title>Random Passwords and Keys Generator</title>
+    <style>
+      :root {
+        color-scheme: light dark;
+        --bg: #edf0f4;
+        --surface: #ffffff;
+        --surface-2: #f3f5f8;
+        --ink: #14181f;
+        --muted: #4b5565;
+        --line: #dde2ea;
+        --accent: #2456d6;
+        --accent-hover: #1c46b4;
+        --accent-ink: #2456d6;
+        --accent-soft: rgba(36, 86, 214, 0.1);
+        --success: #137a2e;
+        --success-soft: rgba(19, 122, 46, 0.1);
+        --selection: #c7d7fb;
+        --toast-bg: #14181f;
+        --toast-ink: #ffffff;
+        --shadow: 0 16px 40px -24px rgba(20, 24, 31, 0.28);
+        --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0c0e12;
+          --surface: #15181e;
+          --surface-2: #1c2027;
+          --ink: #eceff4;
+          --muted: #a7b0bf;
+          --line: #262b34;
+          --accent: #3b6fe0;
+          --accent-hover: #4d7dff;
+          --accent-ink: #8aabff;
+          --accent-soft: rgba(107, 147, 255, 0.16);
+          --success: #4cc46a;
+          --success-soft: rgba(76, 196, 106, 0.14);
+          --selection: #2c4478;
+          --toast-bg: #eceff4;
+          --toast-ink: #14181f;
+          --shadow: 0 16px 40px -24px rgba(0, 0, 0, 0.7);
+        }
+      }
+
+      * { box-sizing: border-box; }
+      html, body { margin: 0; padding: 0; }
+      body {
+        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto,
+          "Helvetica Neue", Arial, sans-serif;
+        background: var(--bg);
+        color: var(--ink);
+        -webkit-font-smoothing: antialiased;
+        text-rendering: optimizeLegibility;
+        padding: clamp(20px, 5vh, 56px) 20px
+          calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+      }
+      ::selection { background: var(--selection); color: var(--ink); }
+
+      .panel {
+        max-width: 820px;
+        margin: 0 auto;
+        background: var(--surface);
+        border: 1px solid var(--line);
+        border-radius: 20px;
+        box-shadow: var(--shadow);
+        padding: 36px 40px 26px;
+      }
+
+      /* ---------- header ---------- */
+      .head {
+        display: flex;
+        align-items: flex-start;
+        justify-content: space-between;
+        gap: 28px;
+      }
+      h1 {
+        margin: 0;
+        font-size: clamp(26px, 4vw, 34px);
+        line-height: 1.12;
+        font-weight: 750;
+        letter-spacing: -0.025em;
+        text-wrap: balance;
+      }
+      .hint {
+        margin: 10px 0 0;
+        max-width: 52ch;
+        font-size: 14.5px;
+        line-height: 1.55;
+        color: var(--muted);
+      }
+      #regen {
+        flex: none;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        gap: 8px;
+        min-height: 44px;
+        padding: 11px 20px;
+        border: none;
+        border-radius: 999px;
+        background: var(--accent);
+        color: #fff;
+        font: inherit;
+        font-size: 14.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        cursor: pointer;
+        transition: background-color 0.15s ease, transform 0.15s var(--ease-out);
+      }
+      #regen:hover { background: var(--accent-hover); }
+      #regen:active { transform: scale(0.97); }
+      #regen:focus-visible {
+        outline: 2px solid var(--accent-ink);
+        outline-offset: 3px;
+      }
+      #regen svg {
+        width: 16px;
+        height: 16px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 2.2;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      #regen.spinning svg { animation: spin-once 0.6s var(--ease-out); }
+      @keyframes spin-once {
+        from { transform: rotate(0deg); }
+        to { transform: rotate(360deg); }
+      }
+
+      /* ---------- rows ---------- */
+      .rows { margin-top: 30px; border-top: 1px solid var(--line); }
+      .row {
+        display: grid;
+        grid-template-columns: 150px minmax(0, 1fr) 44px;
+        grid-template-areas: "label field btn";
+        column-gap: 16px;
+        align-items: start;
+        padding: 14px 0;
+        border-bottom: 1px solid var(--line);
+      }
+      .row:last-child { border-bottom: none; padding-bottom: 4px; }
+      .row label {
+        grid-area: label;
+        font-size: 14.5px;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        text-align: right;
+        padding-top: 13px;
+        line-height: 1.25;
+      }
+      textarea {
+        grid-area: field;
+        width: 100%;
+        min-width: 0;
+        font-family: ui-monospace, "SF Mono", "Cascadia Mono", Consolas,
+          "Liberation Mono", monospace;
+        font-size: 13.5px;
+        font-variant-numeric: tabular-nums;
+        line-height: 1.55;
+        padding: 11px 14px;
+        border: 1px solid var(--line);
+        border-radius: 14px;
+        background: var(--surface-2);
+        color: var(--ink);
+        resize: vertical;
+        overflow-y: auto;
+        word-break: break-all;
+        cursor: pointer;
+        scrollbar-width: thin;
+        scrollbar-color: var(--line) transparent;
+        transition: border-color 0.15s ease, box-shadow 0.15s ease;
+      }
+      textarea:hover { border-color: var(--accent-ink); }
+      textarea:focus {
+        outline: none;
+        border-color: var(--accent);
+        box-shadow: 0 0 0 3px var(--accent-soft);
+      }
+      #passwords { height: calc(5 * 1.55em + 24px); }
+
+      .copy-btn {
+        grid-area: btn;
+        width: 44px;
+        height: 44px;
+        border: none;
+        border-radius: 12px;
+        background: transparent;
+        color: var(--muted);
+        cursor: pointer;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        padding: 0;
+        transition: background-color 0.15s ease, color 0.15s ease,
+          transform 0.15s var(--ease-out);
+      }
+      .copy-btn:hover { background: var(--accent-soft); color: var(--accent-ink); }
+      .copy-btn:active { transform: scale(0.94); }
+      .copy-btn:focus-visible {
+        outline: 2px solid var(--accent-ink);
+        outline-offset: 2px;
+      }
+      .copy-btn svg {
+        width: 18px;
+        height: 18px;
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.8;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+      }
+      .copy-btn.copied { background: var(--success-soft); color: var(--success); }
+
+      footer {
+        margin-top: 22px;
+        text-align: center;
+        font-size: 13px;
+        font-weight: 500;
+        color: var(--muted);
+      }
+
+      /* ---------- toast ---------- */
+      #toast {
+        position: fixed;
+        left: 50%;
+        bottom: calc(28px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px)));
+        transform: translateX(-50%) translateY(16px);
+        background: var(--toast-bg);
+        color: var(--toast-ink);
+        font-size: 14px;
+        font-weight: 500;
+        padding: 10px 18px;
+        border-radius: 999px;
+        box-shadow: var(--shadow);
+        opacity: 0;
+        pointer-events: none;
+        transition: opacity 0.2s ease, transform 0.2s var(--ease-out);
+        max-width: 92vw;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      #toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+      /* ---------- mobile ---------- */
+      @media (max-width: 640px) {
+        body { padding: 16px 12px calc(20px + max(env(safe-area-inset-bottom, 0px), var(--bottom-padding, 0px))); }
+        .panel { padding: 26px 18px 20px; }
+        .head { flex-direction: column; gap: 18px; }
+        #regen { width: 100%; min-height: 48px; }
+        .rows { margin-top: 24px; }
+        .row {
+          grid-template-columns: minmax(0, 1fr) 44px;
+          grid-template-areas:
+            "label label"
+            "field btn";
+          column-gap: 10px;
+          row-gap: 8px;
+          padding: 13px 0;
+        }
+        .row label {
+          text-align: left;
+          padding-top: 0;
+          font-size: 13px;
+          color: var(--muted);
+        }
+        textarea { font-size: 13px; padding: 10px 12px; }
+        #passwords { height: calc(5 * 1.55em + 22px); }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        #toast, #regen, .copy-btn, textarea { transition: none; }
+        #regen.spinning svg { animation: none; }
+        #regen:active, .copy-btn:active { transform: none; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="panel">
+      <div class="head">
+        <div>
+          <h1>Random Passwords and Keys Generator</h1>
+          <p class="hint">Click any field — or its copy button — to copy. Everything is generated locally in your browser.</p>
+        </div>
+        <button id="regen" type="button">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20.5 12a8.5 8.5 0 1 1-2.5-6"/><path d="M20.8 3.2v4.3h-4.3"/></svg>
+          <span>Regenerate</span>
+        </button>
+      </div>
+
+      <div class="rows" id="rows"></div>
+
+      <footer>Powered by sxl.net</footer>
+    </main>
+    <div id="toast" role="status" aria-live="polite"></div>
+
+    <script>
+      (function () {
+        "use strict";
+
+        /* ---------- cryptographically secure randomness ---------- */
+        var bytePool = new Uint8Array(0);
+        var poolPos = 0;
+        function nextByte() {
+          if (poolPos >= bytePool.length) {
+            bytePool = new Uint8Array(4096);
+            crypto.getRandomValues(bytePool);
+            poolPos = 0;
+          }
+          return bytePool[poolPos++];
+        }
+        // Uniform integer in [0, max) via rejection sampling (no modulo bias).
+        function randInt(max) {
+          if (max <= 256) {
+            var limit = 256 - (256 % max);
+            var b;
+            do { b = nextByte(); } while (b >= limit);
+            return b % max;
+          }
+          var range = 4294967296; // 2^32
+          var limit32 = range - (range % max);
+          var x;
+          do {
+            x = nextByte() * 16777216 + nextByte() * 65536 + nextByte() * 256 + nextByte();
+          } while (x >= limit32);
+          return x % max;
+        }
+        function pick(str) { return str.charAt(randInt(str.length)); }
+        function randomString(charset, length) {
+          var out = "";
+          for (var i = 0; i < length; i++) out += pick(charset);
+          return out;
+        }
+
+        /* ---------- generators ---------- */
+        var ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
+        var ALNUM = ALPHA + "0123456789";
+        // 17 chars: starts and ends with a letter, 1-2 underscores inside,
+        // everything else alphanumeric.
+        function randomPassword() {
+          var chars = [pick(ALPHA)];
+          for (var i = 0; i < 15; i++) chars.push(pick(ALNUM));
+          chars.push(pick(ALPHA));
+          var underscores = 1 + randInt(2);
+          var positions = [];
+          while (positions.length < underscores) {
+            var pos = 1 + randInt(15); // interior positions 1..15
+            var ok = true;
+            for (var j = 0; j < positions.length; j++) {
+              if (Math.abs(positions[j] - pos) <= 1) { ok = false; break; }
+            }
+            if (ok) positions.push(pos);
+          }
+          positions.forEach(function (pos) { chars[pos] = "_"; });
+          return chars.join("");
+        }
+
+        var HEX = "0123456789ABCDEF";
+
+        function formatGuid(bytes, version) {
+          var b = new Uint8Array(16);
+          b.set(bytes.subarray(0, 16));
+          b[6] = (b[6] & 0x0f) | (version << 4); // version nibble
+          b[8] = (b[8] & 0x3f) | 0x80;            // variant 10xx
+          var hex = "";
+          for (var i = 0; i < 16; i++) hex += ("0" + b[i].toString(16)).slice(-2);
+          return hex.slice(0, 8) + "-" + hex.slice(8, 12) + "-" + hex.slice(12, 16)
+               + "-" + hex.slice(16, 20) + "-" + hex.slice(20);
+        }
+
+        function guidRandom() {
+          var b = new Uint8Array(16);
+          crypto.getRandomValues(b);
+          return formatGuid(b, 4);
+        }
+
+        var CHAR_LENGTHS = [8, 16, 32, 64, 128, 256, 512, 1024];
+
+        function generateAll() {
+          var values = {};
+          var lines = [];
+          for (var i = 0; i < 5; i++) lines.push(randomPassword());
+          values.passwords = lines.join("\n");
+          values.guid4 = guidRandom();
+          // One long string; each length is a prefix of the next, as on the original page.
+          var longest = randomString(ALNUM, 1024);
+          CHAR_LENGTHS.forEach(function (n) { values["chars" + n] = longest.slice(0, n); });
+          values.hex40 = randomString(HEX, 40);
+          values.hex56 = randomString(HEX, 56);
+          return values;
+        }
+
+        /* ---------- build the rows ---------- */
+        var FIELDS = [
+          { id: "passwords", label: "Random passwords", rows: 5 },
+          { id: "guid4", label: "GUID v4*", rows: 1 }
+        ];
+        CHAR_LENGTHS.forEach(function (n) {
+          FIELDS.push({ id: "chars" + n, label: n + " Chars", rows: n >= 64 ? 2 : 1, cap: n >= 64 ? 2 : 3 });
+        });
+        FIELDS.push({ id: "hex40", label: "40 HEX", rows: 1, cap: 3 });
+        FIELDS.push({ id: "hex56", label: "56 HEX", rows: 1, cap: 3 });
+
+        var copyIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V6a2 2 0 0 1 2-2h9"/></svg>';
+        var checkIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5"/></svg>';
+
+        var rowsEl = document.getElementById("rows");
+        var textareas = {};
+
+        FIELDS.forEach(function (f) {
+          var row = document.createElement("div");
+          row.className = "row";
+
+          var label = document.createElement("label");
+          label.htmlFor = f.id;
+          label.textContent = f.label;
+
+          var ta = document.createElement("textarea");
+          ta.id = f.id;
+          ta.rows = f.rows;
+          ta.readOnly = true;
+          ta.spellcheck = false;
+          ta.setAttribute("aria-label", f.label);
+          textareas[f.id] = ta;
+
+          var btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "copy-btn";
+          btn.title = "Copy " + f.label;
+          btn.setAttribute("aria-label", "Copy " + f.label);
+          btn.innerHTML = copyIcon;
+          btn.addEventListener("click", function () {
+            copyText(ta.value, btn, f.label);
+          });
+
+          ta.addEventListener("click", function () {
+            if (f.id === "passwords") {
+              // Copy just the line that was clicked.
+              var pos = ta.selectionStart || 0;
+              var start = ta.value.lastIndexOf("\n", pos - 1) + 1;
+              var end = ta.value.indexOf("\n", pos);
+              if (end === -1) end = ta.value.length;
+              var line = ta.value.slice(start, end);
+              ta.setSelectionRange(start, end);
+              copyText(line, btn, line);
+            } else {
+              ta.select();
+              copyText(ta.value, btn, f.label);
+            }
+          });
+
+          row.appendChild(label);
+          row.appendChild(ta);
+          row.appendChild(btn);
+          rowsEl.appendChild(row);
+        });
+
+        /* ---------- sizing: fit short fields, cap long ones ---------- */
+        function fitHeights() {
+          FIELDS.forEach(function (f) {
+            if (f.id === "passwords") return;
+            var ta = textareas[f.id];
+            var capLines = f.cap || 3;
+            ta.style.height = "auto";
+            var cs = getComputedStyle(ta);
+            var lineH = parseFloat(cs.lineHeight) || 21;
+            var extra = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom)
+              + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+            var maxH = capLines * lineH + extra;
+            var borders = parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth);
+            ta.style.height = Math.min(ta.scrollHeight + borders, maxH) + "px";
+          });
+        }
+
+        /* ---------- copy + toast ---------- */
+        var toast = document.getElementById("toast");
+        var toastTimer = null;
+        function showToast(msg) {
+          toast.textContent = msg;
+          toast.classList.add("show");
+          clearTimeout(toastTimer);
+          toastTimer = setTimeout(function () { toast.classList.remove("show"); }, 1600);
+        }
+        function copyText(text, btn, what) {
+          function done() {
+            if (btn) {
+              btn.innerHTML = checkIcon;
+              btn.classList.add("copied");
+              setTimeout(function () {
+                btn.innerHTML = copyIcon;
+                btn.classList.remove("copied");
+              }, 1400);
+            }
+            showToast("Copied " + (what.length > 40 ? what.slice(0, 40) + "…" : what));
+          }
+          if (navigator.clipboard && navigator.clipboard.writeText) {
+            navigator.clipboard.writeText(text).then(done, function () { fallbackCopy(text, done); });
+          } else {
+            fallbackCopy(text, done);
+          }
+        }
+        function fallbackCopy(text, done) {
+          var tmp = document.createElement("textarea");
+          tmp.value = text;
+          tmp.style.position = "fixed";
+          tmp.style.opacity = "0";
+          document.body.appendChild(tmp);
+          tmp.select();
+          try { document.execCommand("copy"); } catch (e) { /* selection remains for manual copy */ }
+          document.body.removeChild(tmp);
+          done();
+        }
+
+        /* ---------- generate / regenerate ---------- */
+        function regenerate() {
+          var values = generateAll();
+          FIELDS.forEach(function (f) { textareas[f.id].value = values[f.id]; });
+          textareas.passwords.scrollTop = 0;
+          fitHeights();
+        }
+        var regenBtn = document.getElementById("regen");
+        regenBtn.addEventListener("click", function () {
+          regenBtn.classList.remove("spinning");
+          void regenBtn.offsetWidth; // restart the spin on rapid clicks
+          regenBtn.classList.add("spinning");
+          regenerate();
+        });
+        regenBtn.addEventListener("animationend", function () {
+          regenBtn.classList.remove("spinning");
+        });
+        var resizeTimer = null;
+        window.addEventListener("resize", function () {
+          clearTimeout(resizeTimer);
+          resizeTimer = setTimeout(fitHeights, 120);
+        });
+
+        regenerate();
+      })();
+    </script>
+  </body>
+</html>
