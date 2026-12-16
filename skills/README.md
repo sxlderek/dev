@@ -6,14 +6,15 @@ are safe to reuse in any agent.
 
 | Skill | Description |
 |---|---|
+| [agent2api-search-fetch](agent2api-search-fetch/) | Web search + URL fetch via agent2api (Tavily search, Firecrawl fetch); 1-10 batched queries per call. |
 | [ai-model-research](ai-model-research/) | Research AI models, parameter sizes, context windows, pricing, and agentic suitability. |
 | [ai-provider-research](ai-provider-research/) | Research AI inference providers, verified pricing tables, capabilities, and privacy/ZDR policies. |
 | [ask-user](ask-user/) | Gate ambiguous or high-stakes decisions with a structured plain-text question (adapted from eko24ive/pi-ask, MIT). |
 | [baby-girl-name](baby-girl-name/) | Generate cute, wholesome, brandable 8–12 letter social media usernames for baby-girl persona. |
 | [blood-pressure-measure](blood-pressure-measure/) | Log home blood pressure readings to a CSV database, daily measurement reminder, email the database after each new record, and summary reports on request. |
 | [cdn-checker](cdn-checker/) | Passive detection of CDN edge networks, WAF, bot challenges (Turnstile/CAPTCHA), and deep asset inspection. |
-| [cheatsheet-maker](cheatsheet-maker/) | Research a topic or URL and save a one-page cheat sheet to a SilverBullet space, linked from the space index. |
 | [chaturbate-payout](chaturbate-payout/) | Extract Chaturbate token history into a clean Google Sheet or TSV table. |
+| [cheatsheet-maker](cheatsheet-maker/) | Research a topic or URL and save a one-page cheat sheet to a SilverBullet space, linked from the space index. |
 | [cli-install](cli-install/) | Generate verified, single-path Windows PowerShell installation scripts without fallbacks. |
 | [docren](docren/) | Rename scanned/digital documents via vision into structured filenames, make them searchable (ocrmypdf), sort, sync to OneDrive via rclone, and email the results. |
 | [football-fans-avatar](football-fans-avatar/) | Generate FIFA national football fan 2D cartoon avatars with Ghibli/Miyazaki styling and directional gaze. |
@@ -26,13 +27,13 @@ are safe to reuse in any agent.
 | [pwgen](pwgen/) | Generate a 17-character custom pattern password starting and ending with lowercase, with mixed case, digits, and underscores. |
 | [renew_asusim](renew_asusim/) | Renew the asus.im free plan by monthly coupon (¥999 → ¥0.00) through a Cloudflare-protected v2board panel, 3 days before expiry. |
 | [rewrite](rewrite/) | Rewrite or translate an email or message into polite, simple language for a target region (us/uk/hk/tw/cn). |
-| [sink](sink/) | Shorten URLs on a self-hosted Sink instance with auto comment/tags from the target page; list/search/edit/delete links. |
 | [say-morning](say-morning/) | Generate FIFA kid cartoon avatar saying 早晨 via gpt-image-2.5. |
 | [selfcheck](selfcheck/) | System health diagnostic checking availability of required CLI tools, media libraries (ffmpeg, ImageMagick), and workspace hygiene. |
 | [siliconflow-skill](siliconflow-skill/) | SiliconFlow API workflows for chat, image generation, TTS, and ASR audio transcription. |
+| [sink](sink/) | Shorten URLs on a self-hosted Sink instance with auto comment/tags from the target page; list/search/edit/delete links. |
 | [skill-publish](skill-publish/) | Sanitize, generalize, and publish an agent skill to a public repo. |
 | [stripchat-payout](stripchat-payout/) | Extract Stripchat token history into a clean Google Sheet or TSV table. |
+| [unorouter-opencode](unorouter-opencode/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
 | [whatis](whatis/) | `whatis <term>`: 2-3 bullet explanation with verified link, routing AI providers/models/domains to specialist skills. |
 | [whois](whois/) | Domain WHOIS, DNS records (A, AAAA, NS, MX, TXT/SPF/DMARC), SSL certificates, and web screenshots. |
-| [unorouter-opencode](unorouter-opencode/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
 | [yoursafe-transfer](yoursafe-transfer/) | Check Yoursafe balance and prepare SEPA transfers to a saved beneficiary. |
