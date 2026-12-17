@@ -29,7 +29,6 @@ def main():
             picx_candidates = [
                 "skills/picx/scripts/picx.py",
                 "skills/picx/scripts/picx.py",
-                "/workspace/hermes-repo/skills/picx/scripts/picx.py",
                 os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "productivity/picx/scripts/picx.py"),
                 os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "picx/scripts/picx.py"),
             ]

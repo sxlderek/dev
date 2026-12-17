@@ -1,6 +1,6 @@
 # whois
 
-A domain analysis skill for Hermes that produces a comprehensive domain report with:
+A domain analysis skill that produces a comprehensive domain report with:
 - WHOIS summary
 - DNS records (A/AAAA/NS/MX)
 - Email security signals (DMARC/SPF/DKIM)
@@ -23,5 +23,5 @@ Supports:
 ## Screenshot behavior
 
 Screenshot is an optional enhancement.
-- If the runtime has Hermes browser automation available, the skill may capture a screenshot.
+- If the runtime has browser automation available, the skill may capture a screenshot.
 - If not, it must skip screenshot capture silently.
