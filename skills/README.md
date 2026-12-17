@@ -23,6 +23,7 @@ are safe to reuse in any agent.
 | [i-have-adhd](i-have-adhd/) | ADHD-friendly output: action-first, numbered steps, no preamble or closers. (MIT — re-published from ayghri/i-have-adhd) |
 | [idocr](idocr/) | Multi-country identity document (national IDs, passports) OCR using vision models and image pre-processing. |
 | [linkding-tag](linkding-tag/) | Clean up Linkding bookmarks: dedupe normalized URLs, tag untagged with 1-3 tags, trim >3 tags, verify by re-export. |
+| [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |
 | [pet-tag-avatar](pet-tag-avatar/) | Generate 1:1 manga baby pet avatars wearing prominent rectangular silver name ID tags. |
 | [picx](picx/) | PicX-style image hosting and management via GitHub API with CDN linking (jsDelivr, Statically). |
 | [pwgen](pwgen/) | Generate a 17-character custom pattern password starting and ending with lowercase, with mixed case, digits, and underscores. |

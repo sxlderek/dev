@@ -1,0 +1,4 @@
+https://example.com
+https://www.example.com
+smtps://mail.example.com
+imaps://mail.example.com
