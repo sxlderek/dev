@@ -21,6 +21,7 @@ are safe to reuse in any agent.
 | [glados-checkin](glados-checkin/) | Local GLaDOS (glados.cloud / railgun.info) daily check-in: earn points, track remaining days, optional auto-exchange and push notifications — no GitHub Actions. |
 | [hermes-ispconfig](hermes-ispconfig/) | Manage ISPConfig servers via the Remote JSON API: sites, DNS, mail, databases, SSL, cron, backups, and one-command site provisioning. |
 | [i-have-adhd](i-have-adhd/) | ADHD-friendly output: action-first, numbered steps, no preamble or closers. (MIT — re-published from ayghri/i-have-adhd) |
+| [icon-gen](icon-gen/) | `icon-gen <prompt>`: generate app icon (mascot style default, 9 styles) + export Android/iOS/favicon sets. |
 | [idocr](idocr/) | Multi-country identity document (national IDs, passports) OCR using vision models and image pre-processing. |
 | [linkding-tag](linkding-tag/) | Clean up Linkding bookmarks: dedupe normalized URLs, tag untagged with 1-3 tags, trim >3 tags, verify by re-export. |
 | [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |
