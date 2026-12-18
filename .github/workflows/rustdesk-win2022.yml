@@ -114,8 +114,28 @@ jobs:
         if: success()
         shell: pwsh
         run: |
-          Write-Host "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
+          echo "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
+          echo "Will shutdown after 30 minutes with no keyboard/mouse input (incl. RustDesk)."
+          Add-Type @"
+          using System;
+          using System.Runtime.InteropServices;
+          public static class IdleTime {
+            [StructLayout(LayoutKind.Sequential)] struct LASTINPUTINFO { public uint cbSize; public uint dwTime; }
+            [DllImport("user32.dll")] static extern bool GetLastInputInfo(ref LASTINPUTINFO plii);
+            public static double Minutes() {
+              var lii = new LASTINPUTINFO(); lii.cbSize = (uint)Marshal.SizeOf(lii);
+              if (!GetLastInputInfo(ref lii)) return 0;
+              return (Environment.TickCount - (int)lii.dwTime) / 60000.0;
+            }
+          }
+          "@
+          $start = Get-Date
           while ($true) {
-            Write-Host "Active: $(Get-Date -Format 'HH:mm:ss')"
+            $idle = [IdleTime]::Minutes()
+            $elapsed = ((Get-Date) - $start).TotalMinutes
+            # Never-connected case: idle counts from Keep Alive start, not runner boot
+            $effective = [Math]::Min($idle, $elapsed)
+            Write-Host ("Active: {0} idle={1:N1}min" -f (Get-Date -Format HH:mm:ss), $effective)
+            if ($effective -ge 30) { Write-Host "Idle 30 min, shutting down VM"; break }
             Start-Sleep -Seconds 60
           }
