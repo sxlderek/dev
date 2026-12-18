@@ -33,15 +33,25 @@ jobs:
             if ((Get-Date) -gt $deadline) { throw "RustDesk service was not registered" }
             Start-Sleep -Seconds 2
           }
-          if ((Get-Service "RustDesk").Status -ne 'Running') {
-            Start-Service "RustDesk"
+          if ((Get-Service "RustDesk").Status -ne 'Running') { Start-Service "RustDesk" }
+          (Get-Service "RustDesk").WaitForStatus('Running', '00:02:00')
+          # GUI/server process must also run or --password writes user config, not service config (rustdesk#6693)
+          Start-Process $exe
+          Start-Sleep -Seconds 15
+          & $exe --option approve-mode password | Out-String | Write-Host
+          & $exe --option verification-method use-permanent-password | Out-String | Write-Host
+          & $exe --option allow-remote-config-modification Y | Out-String | Write-Host
+          $out = (& $exe --password $env:RUSTDESK_PASSWORD | Out-String)
+          Write-Host "password set output: $out"
+          Start-Sleep -Seconds 5
+          foreach ($cfg in @("C:\Windows\ServiceProfiles\LocalService\AppData\Roaming\RustDesk\config\RustDesk.toml", "$env:APPDATA\RustDesk\config\RustDesk.toml")) {
+            if (Test-Path $cfg) {
+              $line = Select-String -Path $cfg -Pattern '^password\s*=' | Select-Object -First 1
+              if ($line) { Write-Host "$cfg password entry length: $($line.Line.Length)" } else { Write-Warning "$cfg has no password entry" }
+            } else { Write-Warning "$cfg not found" }
           }
-          (Get-Service "RustDesk").WaitForStatus('Running', '00:02:00')
-          Write-Host "RustDesk service is running"
-          & $exe --password $env:RUSTDESK_PASSWORD
-          & $exe --option allow-remote-config-modification Y
-          Restart-Service "RustDesk" -Force
-          (Get-Service "RustDesk").WaitForStatus('Running', '00:02:00')
+          Get-Service RustDesk | Format-Table Name,Status
+          Get-Process rustdesk -ErrorAction SilentlyContinue | Format-Table Id,ProcessName
 
       - name: Set Display Resolution
         shell: pwsh
