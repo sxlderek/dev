@@ -27,7 +27,7 @@ jobs:
           done
           sudo "$EXE" --option approve-mode password || true
           sudo "$EXE" --option verification-method use-permanent-password || true
-          sudo "$EXE" --option allow-remote-config-modification Y || true
+          sudo "$EXE" --option allow-remote-config-modification N || true
           open -a RustDesk || true
           sleep 5
           pgrep -fl RustDesk || true
@@ -50,8 +50,8 @@ jobs:
             sleep 20
           done
           if [ -z "$ID" ]; then echo "Failed to obtain RustDesk ID"; exit 1; fi
-          echo "RustDesk ID: $ID"
-          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          echo "::add-mask::$ID"
+          echo "RustDesk ID obtained; sent by email only."
           for n in EMAIL_USERNAME EMAIL_PASSWORD EMAIL_TO; do
             if [ -z "${!n}" ]; then echo "Secret $n is not set"; exit 1; fi
           done
@@ -61,7 +61,7 @@ jobs:
           msg = EmailMessage()
           msg["From"] = os.environ["EMAIL_USERNAME"]
           msg["To"] = os.environ["EMAIL_TO"]
-          msg["Subject"] = f"RustdeskVM Ready - ID: {os.environ['ID']}"
+          msg["Subject"] = "RustdeskVM Ready"
           msg.set_content(f"ID: {os.environ['ID']}\nPassword: {os.environ['RUSTDESK_PASSWORD']}\n")
           with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
               s.starttls(); s.login(os.environ["EMAIL_USERNAME"], os.environ["EMAIL_PASSWORD"]); s.send_message(msg)
@@ -70,7 +70,7 @@ jobs:
       - name: Keep Alive
         if: success()
         run: |
-          echo "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
+          echo "VM is now accessible. RustDesk ID was sent by email."
           echo "Will shutdown after 30 minutes with no keyboard/mouse input (incl. RustDesk)."
           START=$(date +%s)
           while true; do
