@@ -41,7 +41,7 @@ jobs:
           Start-Sleep -Seconds 15
           & $exe --option approve-mode password | Out-String | Write-Host
           & $exe --option verification-method use-permanent-password | Out-String | Write-Host
-          & $exe --option allow-remote-config-modification Y | Out-String | Write-Host
+          & $exe --option allow-remote-config-modification N | Out-String | Write-Host
           $out = (& $exe --password $env:RUSTDESK_PASSWORD | Out-String)
           Write-Host "password set output: $out"
           Start-Sleep -Seconds 5
@@ -88,17 +88,15 @@ jobs:
               Write-Error "Failed to obtain a valid RustDesk ID after 15 attempts."
               exit 1
           }
-          Write-Host "---------------------------"
-          Write-Host "RustDesk ID: $finalId"
-          Write-Host "---------------------------"
-          "id=$finalId" >> $env:GITHUB_OUTPUT
+          Write-Host "::add-mask::$finalId"
+          Write-Host "RustDesk ID obtained; sent by email only."
           foreach ($name in 'EMAIL_USERNAME','EMAIL_PASSWORD','EMAIL_TO') {
             if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value) {
               throw "Secret $name is not set; cannot send notification email"
             }
           }
           $msg = New-Object System.Net.Mail.MailMessage($env:EMAIL_USERNAME, $env:EMAIL_TO)
-          $msg.Subject = "RustdeskVM Ready - ID: $finalId"
+          $msg.Subject = "RustdeskVM Ready"
           $msg.Body = "ID: $finalId`nPassword: $env:RUSTDESK_PASSWORD`nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           $smtp = New-Object System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
           $smtp.EnableSsl = $true
@@ -115,7 +113,7 @@ jobs:
         if: success()
         shell: pwsh
         run: |
-          echo "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
+          echo "VM is now accessible. RustDesk ID was sent by email."
           echo "Will shutdown after 30 minutes with no keyboard/mouse input (incl. RustDesk)."
           Add-Type @"
           using System;
