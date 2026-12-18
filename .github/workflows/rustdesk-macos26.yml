@@ -11,11 +11,11 @@ jobs:
           brew install --cask rustdesk
           test -x "/Applications/RustDesk.app/Contents/MacOS/RustDesk"
       - name: Configure RustDesk
-        env:
-          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
         run: |
           set -e
-          if [ -z "$RUSTDESK_PASSWORD" ]; then echo "Secret RUSTDESK_PASSWORD is not set"; exit 1; fi
+          RUSTDESK_PASSWORD="$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' < /dev/urandom | head -c 8)"
+          echo "::add-mask::$RUSTDESK_PASSWORD"
+          echo "RUSTDESK_PASSWORD=$RUSTDESK_PASSWORD" >> "$GITHUB_ENV"
           EXE="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
           "$EXE" --server &
           sleep 10
@@ -37,7 +37,7 @@ jobs:
           EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
+          RUSTDESK_PASSWORD: ${{ env.RUSTDESK_PASSWORD }}
         run: |
           EXE="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
           ID=""
