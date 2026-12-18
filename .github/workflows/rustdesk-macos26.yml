@@ -71,4 +71,14 @@ jobs:
         if: success()
         run: |
           echo "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
-          while true; do echo "Active: $(date +%H:%M:%S)"; sleep 60; done
+          echo "Will shutdown after 30 minutes with no keyboard/mouse input (incl. RustDesk)."
+          START=$(date +%s)
+          while true; do
+            IDLE_NS=$(ioreg -c IOHIDSystem | awk '/HIDIdleTime/ {print $NF; exit}')
+            IDLE_MIN=$(awk -v ns="$IDLE_NS" 'BEGIN{printf "%.1f", ns/60000000000}')
+            ELAPSED_MIN=$(awk -v s="$START" -v n="$(date +%s)" 'BEGIN{printf "%.1f", (n-s)/60}')
+            EFFECTIVE=$(awk -v a="$IDLE_MIN" -v b="$ELAPSED_MIN" 'BEGIN{print (a<b?a:b)}')
+            echo "Active: $(date +%H:%M:%S) idle=${EFFECTIVE}min"
+            awk -v e="$EFFECTIVE" 'BEGIN{exit !(e>=30)}' && { echo "Idle 30 min, shutting down VM"; break; }
+            sleep 60
+          done
