@@ -19,11 +19,12 @@ jobs:
 
       - name: Configure RustDesk
         shell: pwsh
-        env:
-          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
         run: |
+          $chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789'
+          $env:RUSTDESK_PASSWORD = -join (1..8 | ForEach-Object { $chars[(Get-Random -Maximum $chars.Length)] })
+          Write-Host "::add-mask::$env:RUSTDESK_PASSWORD"
+          "RUSTDESK_PASSWORD=$env:RUSTDESK_PASSWORD" | Out-File -FilePath $env:GITHUB_ENV -Append -Encoding utf8
           $exe = "$env:ProgramFiles\RustDesk\rustdesk.exe"
-          if (-not $env:RUSTDESK_PASSWORD) { throw "Secret RUSTDESK_PASSWORD is not set" }
           if (-not (Get-Service "RustDesk" -ErrorAction SilentlyContinue)) {
             & $exe --install-service
             Start-Sleep -Seconds 10
@@ -69,7 +70,7 @@ jobs:
           EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
           EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
-          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
+          RUSTDESK_PASSWORD: ${{ env.RUSTDESK_PASSWORD }}
         run: |
           $exe = "$env:ProgramFiles\RustDesk\rustdesk.exe"
           $finalId = ""
