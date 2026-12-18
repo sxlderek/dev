@@ -7,10 +7,12 @@ jobs:
     timeout-minutes: 360
     steps:
       - name: Install RustDesk via Homebrew
+        timeout-minutes: 10
         run: |
           brew install --cask rustdesk
           test -x "/Applications/RustDesk.app/Contents/MacOS/RustDesk"
       - name: Configure RustDesk
+        timeout-minutes: 5
         run: |
           set -e
           RUSTDESK_PASSWORD="$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' < /dev/urandom | head -c 8)"
@@ -21,7 +23,7 @@ jobs:
           sleep 10
           for i in $(seq 1 10); do
             OUT="$(sudo "$EXE" --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
-            echo "password attempt $i: $OUT"
+            echo "password attempt $i: done-check"
             echo "$OUT" | grep -qi done && break
             sleep 3
           done
@@ -32,6 +34,7 @@ jobs:
           sleep 5
           pgrep -fl RustDesk || true
       - name: Get ID and Notify
+        timeout-minutes: 10
         id: rustdesk-info
         env:
           EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
@@ -46,7 +49,7 @@ jobs:
             RAW="$("$EXE" --get-id 2>/dev/null || true)"
             ID="$(echo "$RAW" | grep -Eo '[0-9]{8,}' | head -1 || true)"
             if [ -n "$ID" ]; then break; fi
-            echo "Valid ID not ready yet (raw: '$RAW'). Retrying in 20 seconds..."
+            echo "Valid ID not ready yet. Retrying in 20 seconds..."
             sleep 20
           done
           if [ -z "$ID" ]; then echo "Failed to obtain RustDesk ID"; exit 1; fi
