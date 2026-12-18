@@ -1,0 +1,67 @@
+name: rustdesk-macos26
+on:
+  workflow_dispatch:
+jobs:
+  secure-rdp:
+    runs-on: macos-26
+    timeout-minutes: 360
+    steps:
+      - name: Install RustDesk via Homebrew
+        run: |
+          brew install --cask rustdesk
+          test -x "/Applications/RustDesk.app/Contents/MacOS/RustDesk"
+      - name: Configure RustDesk
+        env:
+          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
+        run: |
+          set -e
+          if [ -z "$RUSTDESK_PASSWORD" ]; then echo "Secret RUSTDESK_PASSWORD is not set"; exit 1; fi
+          EXE="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
+          "$EXE" --server &
+          sleep 10
+          "$EXE" --password "$RUSTDESK_PASSWORD" || true
+          "$EXE" --option allow-remote-config-modification Y || true
+          open -a RustDesk || true
+          sleep 5
+          pgrep -fl RustDesk || true
+      - name: Get ID and Notify
+        id: rustdesk-info
+        env:
+          EMAIL_USERNAME: ${{ secrets.EMAIL_USERNAME }}
+          EMAIL_PASSWORD: ${{ secrets.EMAIL_PASSWORD }}
+          EMAIL_TO: ${{ secrets.EMAIL_TO }}
+          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
+        run: |
+          EXE="/Applications/RustDesk.app/Contents/MacOS/RustDesk"
+          ID=""
+          for i in $(seq 1 15); do
+            echo "Attempt $i of 15 to obtain RustDesk ID..."
+            RAW="$("$EXE" --get-id 2>/dev/null || true)"
+            ID="$(echo "$RAW" | grep -Eo '[0-9]{8,}' | head -1 || true)"
+            if [ -n "$ID" ]; then break; fi
+            echo "Valid ID not ready yet (raw: '$RAW'). Retrying in 20 seconds..."
+            sleep 20
+          done
+          if [ -z "$ID" ]; then echo "Failed to obtain RustDesk ID"; exit 1; fi
+          echo "RustDesk ID: $ID"
+          echo "id=$ID" >> "$GITHUB_OUTPUT"
+          for n in EMAIL_USERNAME EMAIL_PASSWORD EMAIL_TO; do
+            if [ -z "${!n}" ]; then echo "Secret $n is not set"; exit 1; fi
+          done
+          ID="$ID" python3 - <<'PY'
+          import os, smtplib
+          from email.message import EmailMessage
+          msg = EmailMessage()
+          msg["From"] = os.environ["EMAIL_USERNAME"]
+          msg["To"] = os.environ["EMAIL_TO"]
+          msg["Subject"] = f"RustdeskVM Ready - ID: {os.environ['ID']}"
+          msg.set_content(f"ID: {os.environ['ID']}\nPassword: {os.environ['RUSTDESK_PASSWORD']}\n")
+          with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
+              s.starttls(); s.login(os.environ["EMAIL_USERNAME"], os.environ["EMAIL_PASSWORD"]); s.send_message(msg)
+          print("Notification sent via SMTP")
+          PY
+      - name: Keep Alive
+        if: success()
+        run: |
+          echo "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
+          while true; do echo "Active: $(date +%H:%M:%S)"; sleep 60; done
