@@ -13,26 +13,44 @@ jobs:
         shell: pwsh
         run: |
           choco install rustdesk -y --no-progress
-          # Ensure the installation path is added to the session
-          $env:Path += ";$env:ProgramFiles\RustDesk"
+          if (-not (Test-Path "$env:ProgramFiles\RustDesk\rustdesk.exe")) {
+            throw "rustdesk.exe not found after Chocolatey install"
+          }
 
       - name: Configure RustDesk
         shell: pwsh
+        env:
+          RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
         run: |
-          $password = "${{ secrets.RUSTDESK_PASSWORD }}"
-          # Wait for service to be fully registered and running
+          $exe = "$env:ProgramFiles\RustDesk\rustdesk.exe"
+          if (-not $env:RUSTDESK_PASSWORD) { throw "Secret RUSTDESK_PASSWORD is not set" }
+          if (-not (Get-Service "RustDesk" -ErrorAction SilentlyContinue)) {
+            & $exe --install-service
+            Start-Sleep -Seconds 10
+          }
+          $deadline = (Get-Date).AddMinutes(2)
           while (-not (Get-Service "RustDesk" -ErrorAction SilentlyContinue)) {
-            Write-Host "Waiting for RustDesk service..."
+            if ((Get-Date) -gt $deadline) { throw "RustDesk service was not registered" }
             Start-Sleep -Seconds 2
           }
-          & "$env:ProgramFiles\RustDesk\rustdesk.exe" --password $password
-          & "$env:ProgramFiles\RustDesk\rustdesk.exe" --option allow-remote-config-modification Y
+          if ((Get-Service "RustDesk").Status -ne 'Running') {
+            Start-Service "RustDesk"
+          }
+          (Get-Service "RustDesk").WaitForStatus('Running', '00:02:00')
+          Write-Host "RustDesk service is running"
+          & $exe --password $env:RUSTDESK_PASSWORD
+          & $exe --option allow-remote-config-modification Y
+          Restart-Service "RustDesk" -Force
+          (Get-Service "RustDesk").WaitForStatus('Running', '00:02:00')
 
       - name: Set Display Resolution
         shell: pwsh
         run: |
-          # Use a more reliable method for headless runners
-          Set-DisplayResolution -Width 1920 -Height 1080 -Force || Write-Warning "Resolution change failed, but continuing..."
+          try {
+            Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop
+          } catch {
+            Write-Warning "Resolution change failed, but continuing: $_"
+          }
 
       - name: Get ID and Notify
         id: rustdesk-info
@@ -43,61 +61,43 @@ jobs:
           EMAIL_TO: ${{ secrets.EMAIL_TO }}
           RUSTDESK_PASSWORD: ${{ secrets.RUSTDESK_PASSWORD }}
         run: |
-          $maxRetries = 15
-          $retryCount = 0
-          $validId = $false
+          $exe = "$env:ProgramFiles\RustDesk\rustdesk.exe"
           $finalId = ""
-
-          while (-not $validId -and $retryCount -lt $maxRetries) {
-              $retryCount++
-              Write-Host "Attempt $retryCount of $maxRetries to obtain RustDesk ID..."
-              
-              $rawId = & "$env:ProgramFiles\RustDesk\rustdesk.exe"--get-id 2>$null
-              
-              if ($rawId) {
-                  $cleanId = ($rawId -join "").Trim()
-                  
-                  if ($cleanId -match '^\d{8,}$') {
-                      Write-Host "✓ Successfully obtained valid RustDesk ID: $cleanId"
-                      $finalId = $cleanId
-                      echo "id=$finalId" >> $env:GITHUB_OUTPUT
-                      $validId = $true
-                      break
-                  }
+          foreach ($attempt in 1..15) {
+              Write-Host "Attempt $attempt of 15 to obtain RustDesk ID..."
+              $raw = (& $exe --get-id | Out-String)
+              if ($raw -match '(\d{8,})') {
+                  $finalId = $Matches[1]
+                  break
               }
-              
-              if (-not $validId -and $retryCount -lt $maxRetries) {
-                  Write-Host "Warning: Valid ID not ready yet. Retrying in 30 seconds..."
-                  Start-Sleep -Seconds 30
-              }
+              Write-Host "Valid ID not ready yet (raw output: '$($raw.Trim())'). Retrying in 20 seconds..."
+              Start-Sleep -Seconds 20
           }
-
-          if (-not $validId) {
-              Write-Error "Error: Failed to obtain a valid RustDesk ID after $maxRetries attempts."
+          if (-not $finalId) {
+              Write-Error "Failed to obtain a valid RustDesk ID after 15 attempts."
               exit 1
           }
-          
           Write-Host "---------------------------"
           Write-Host "RustDesk ID: $finalId"
           Write-Host "---------------------------"
-
-          if ($env:EMAIL_USERNAME -and $env:EMAIL_PASSWORD) {
-            # Replacement for deprecated Send-MailMessage using .NET Classes
-            $msg = New-Object System.Net.Mail.MailMessage($env:EMAIL_USERNAME, $env:EMAIL_TO)
-            $msg.Subject = "RustdeskVM Ready - ID: $finalId"
-            $msg.Body = "ID: $finalId `nPassword: $env:RUSTDESK_PASSWORD `nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
-            
-            $smtp = New-Object System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
-            $smtp.EnableSsl = $true
-            $smtp.Credentials = New-Object System.Net.NetworkCredential($env:EMAIL_USERNAME, $env:EMAIL_PASSWORD)
-            
-            try {
-                $smtp.Send($msg)
-                Write-Host "Notification sent via .NET SMTP"
-            } finally {
-                $msg.Dispose()
-                $smtp.Dispose()
+          "id=$finalId" >> $env:GITHUB_OUTPUT
+          foreach ($name in 'EMAIL_USERNAME','EMAIL_PASSWORD','EMAIL_TO') {
+            if (-not (Get-Item "env:$name" -ErrorAction SilentlyContinue).Value) {
+              throw "Secret $name is not set; cannot send notification email"
             }
+          }
+          $msg = New-Object System.Net.Mail.MailMessage($env:EMAIL_USERNAME, $env:EMAIL_TO)
+          $msg.Subject = "RustdeskVM Ready - ID: $finalId"
+          $msg.Body = "ID: $finalId`nPassword: $env:RUSTDESK_PASSWORD`nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
+          $smtp = New-Object System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
+          $smtp.EnableSsl = $true
+          $smtp.Credentials = New-Object System.Net.NetworkCredential($env:EMAIL_USERNAME, $env:EMAIL_PASSWORD)
+          try {
+              $smtp.Send($msg)
+              Write-Host "Notification sent via .NET SMTP"
+          } finally {
+              $msg.Dispose()
+              $smtp.Dispose()
           }
 
       - name: Keep Alive
@@ -105,9 +105,7 @@ jobs:
         shell: pwsh
         run: |
           Write-Host "VM is now accessible. Use RustDesk ID: ${{ steps.rustdesk-info.outputs.id }}"
-          # Infinite loop to prevent the job from finishing
           while ($true) {
             Write-Host "Active: $(Get-Date -Format 'HH:mm:ss')"
             Start-Sleep -Seconds 60
           }
-          
