@@ -1,0 +1,80 @@
+---
+name: deploy-and-verify-web-app
+description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
+version: 1.0.0
+license: MIT
+---
+
+# Deploy and Verify a Web App
+
+## Inventory the current deployment first
+
+- List what the live deployment already has before upgrading or redeploying it. Cover storage and bindings, secret and variable names without their values, domains and routes, scheduled jobs, and the data migration path to the new version.
+
+- Separate build-time settings from runtime settings, and carry build-time values into the new build explicitly. A flag that was set as a runtime secret on the old version may need to be set at build time on the new one, and the deploy succeeds either way while the behavior silently disappears.
+
+- Name every existing client of the service before changing it, such as a bookmarklet, a dashboard, an API consumer or a mobile app. Note the contract each one relies on, including cross-origin access, authentication headers, request and response shapes, and input rules such as which characters an identifier may contain.
+
+- Compare upstream defaults against the current configuration instead of assuming the new version preserves behavior. Validation rules, authentication middleware and CORS handling are the defaults most likely to tighten between versions.
+
+- Generate a separate credential for each role, such as admin and upload or API access, and never reuse one across roles. Prefer a flow where the user sets or enters it themselves, and when a generated value must be handed over, say plainly to change and split it and never record or repeat it.
+
+- Probe the target runtime before migrating onto it, not after copying. Compare the version and paths the panel or platform is configured to use against the runtime actually installed, and serve one throwaway dynamic page through the real handler. Static files returning 200 and a certificate issuing cleanly prove nothing about the application runtime, and the source copy stays live until dynamic routes pass on the target.
+
+## Probe the permission the task actually needs
+
+- Treat a connected account as unproven until a harmless read of the exact resource type the task needs succeeds. A connection can be healthy and still hold only read-only scopes that cannot list or deploy the resource in question.
+
+- Read the scope names in a permission error and check the connector doc for whether the user can grant them at all before offering a grant or reconnect step. OAuth consent scopes are the user's to tick, but app installation permissions are fixed by the app developer with only resource selection editable, and some app tokens have no scopes to upgrade. Verify the option exists on the actual settings page or in the doc first, because sending the user to a toggle that is not there wastes the round trip and looks like their mistake.
+
+- Offer the route the user controls when the connector cannot grant the scope, such as an API token with the named permissions entered through secure entry. State the exact permissions to add, and say to add them to the token rather than replace the permissions it already has.
+
+## Verify through the user's own path
+
+- Verify the deployed result the way the user reaches it, not only from the server side. A homepage returning 200 and old links still redirecting does not prove the bookmarklet, the dashboard or the API client still works.
+
+- Exercise one full round trip with a throwaway item when the service allows it. Create it the way the user's client creates it, read it back through the public route, then delete it and confirm the count or state is back where it started.
+
+- Send the cross-origin preflight request and the actual request shape when any client runs on another origin. Preflight requests carry no credentials, so authentication middleware that rejects them breaks browser clients while direct API calls keep working.
+
+- Check every place the user asked the app to live, such as a host, a Worker and a repository, and confirm the served content matches what was deployed. Name any place that could not be updated, such as a binary file a connector cannot push, instead of claiming the mirror is complete.
+
+- Distinguish a stale client cache from a failed deploy before redeploying. Compare the bytes or headers the server returns now against the new version, and say plainly when the server is correct and the old copy is a browser cache or service worker the user must clear.
+
+- Verify the rendered page and the count of each element, not merely that a URL returns 200 and contains the expected asset. A theme or template can render the same image, banner or block from a featured slot and again from the content, so count occurrences of the asset or heading on each page against the expected number, or look at a screenshot, before calling the placement done.
+
+- Name the browser, profile and account a check actually used. A pre-existing signed-in session in the user's own browser proves what that session can see, not that a saved login works, so verify a credential claim in a fresh session or report the credential itself as untested.
+
+- Verify the destination copy where the user will look for it, with its size, hash or listing read back from the destination. A successful upload command and a correct source file still leave a stale or missing copy when the destination folder, account or sync state is not the one the user is watching.
+
+- For a remote access or authentication service, verify the credential landed in the config of the process that authenticates, not the interactive user who set it. A service account and a GUI user often keep separate configs, so require the setter's success output plus a password entry in the service profile, and call it ready only after an actual client connect or label that connect untested. An issued ID, a sent notification and a keep-alive step prove none of it.
+
+- Treat public repository and CI logs as public. Mask connection IDs and generated passwords in log output, deliver them only through a private channel, and re-audit that exposure before copying a workflow or deployment to a new operating system or host, because the copy carries the exposure with it.
+
+- Put a timeout on install and configure steps that wait on a service or IPC call. A step that hangs without one burns the full job limit, and comparing its duration with a sibling variant that finished in seconds is what shows it is stuck.
+
+## Clean up and report what was and was not proven
+
+- State which client paths were exercised and which were only checked from the server side. Call a result verified live only for the paths actually tested.
+
+- Name any step only the user can do, such as signing in once to trigger a data migration, and say what stays limited until they do it. Do not bury that step under a success headline.
+
+- Track every temporary artifact created while building or debugging, such as setup scripts, staging folders, extra users, scheduled jobs and custom server directives. Remove each one, verify it is gone, and name any that remain, because a workaround left in place becomes the next migration's mystery configuration.
+
+- Record deployment quirks that a future rebuild must preserve, such as build-time flags, middleware patches and relaxed validation, in the project notes beside the build. An unrecorded patch is lost on the next upgrade and the same client breaks again.
+
+## Available connectors
+
+- [Cloudflare](/opt/hatch/connectors/cloudflare/CONNECTOR.md) for Cloudflare resources and documentation. Check its granted scopes against the exact resource before relying on it to deploy.
+
+- [GitHub](/opt/hatch/connectors/github/CONNECTOR.md) for publishing the deployed source to a repository and reading it back to confirm the mirror.
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Deploy to a preview or staging route first when the platform offers one and the change touches data storage or authentication. Promote only after the client round trip passes there.
+
+- Keep the previous version deployable until the new one passes verification, so a broken client contract can be rolled back instead of patched forward under pressure.

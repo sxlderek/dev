@@ -22,7 +22,9 @@ are safe to reuse in any agent.
 | [hermes-ispconfig](hermes-ispconfig/) | Manage ISPConfig servers via the Remote JSON API: sites, DNS, mail, databases, SSL, cron, backups, and one-command site provisioning. |
 | [i-have-adhd](i-have-adhd/) | ADHD-friendly output: action-first, numbered steps, no preamble or closers. (MIT — re-published from ayghri/i-have-adhd) |
 | [icon-gen](icon-gen/) | `icon-gen <prompt>`: generate app icon (mascot style default, 9 styles) + export Android/iOS/favicon sets. |
+| [icon-generator](icon-generator/) | Generate Android/iOS app icon sets (mipmap, AppIcon.appiconset, adaptive icons) from one source image with a bundled Pillow script. |
 | [idocr](idocr/) | Multi-country identity document (national IDs, passports) OCR using vision models and image pre-processing. |
+| [ispconfig-website-archive](ispconfig-website-archive/) | Archive a whole ISPConfig website (web/private/webdav + database dumps) into a dated zip and deliver via Syncthing or OneDrive. |
 | [linkding-tag](linkding-tag/) | Clean up Linkding bookmarks: dedupe normalized URLs, tag untagged with 1-3 tags, trim >3 tags, verify by re-export. |
 | [memos](memos/) | Memos instance helper: list/search/add memos, `memos add <url>` page-to-markdown with key images hosted on ImgBed and embedded, and tagging keeping every memo at 2-4 tags in H1/tags/blank-line format. |
 | [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |

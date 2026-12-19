@@ -1,0 +1,9 @@
+{
+  "myserver": {
+    "env_file": "~/path/to/ispconfig-api.env",
+    "note": "archive read-only; approval before any destructive change",
+    "ssh_host": "server.example.com",
+    "ssh_key": "~/.ssh/id_ed25519",
+    "ssh_user": "root"
+  }
+}

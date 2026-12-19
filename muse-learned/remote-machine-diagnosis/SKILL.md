@@ -1,0 +1,66 @@
+---
+name: remote-machine-diagnosis
+description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
+version: 1.0.0
+license: MIT
+---
+
+# Remote Machine Diagnosis
+
+## Check the decisive fact before the first answer
+
+- Compare a measured number against the hard ceiling and the rated specification before naming a category. A sequential speed above the SATA III ceiling of about 550 MB/s cannot be a SATA result, and a result at a third of the drive rating points at the path between the drive and the operating system rather than at wear.
+
+- Identify the exact component instance a version, driver or setting belongs to before recommending an update to it. A storage controller with no drives attached can carry the same vendor and product family name as the controller the boot drive actually sits behind, and updating the first one is a no-op for the second.
+
+- Trace the direction of flow before recommending a change for cost or speed. Name where the bytes start, where they end, and which leg is billed or bottlenecked, because swapping the origin of a download does not change the cost of the leg that delivers it to the client.
+
+- Distinguish a cumulative counter from a current rate, and a blank field from a zero or disabled value. Cumulative CPU time ranks long-lived processes rather than current load, and an empty property usually means the layer in between does not report it.
+
+- State which single reading would settle the diagnosis, and ask for that reading by name. A link width, a buffer status line or a device instance identifier decides between causes that otherwise look identical in a benchmark.
+
+- Identify the exact operating system, desktop environment and app in front of the user before giving a GUI click path, from their own words and the labels in their screenshot. A dialog that lacks the checkbox you named means you are describing a different file manager or desktop, so name that uncertainty or ask which one it is instead of guessing a second app.
+
+- Name the exact package a GUI fix needs, and warn off a search term that installs a different one. Say when a GUI store may not list library packages at all, so a missing search result is not read as the package not existing.
+
+## Check your own client and vantage point first
+
+- Name the stage an access failure reached before naming a cause. A connect timeout, a reset before the banner, an authentication denial and an API function error are different failures, and none of them alone proves a missing key, a missing permission or a down service.
+
+- Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used, and for SSH run verbose output with an explicit identity file and identities-only mode to see which keys were actually offered. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
+
+- Treat a reset or timeout from one network vantage point as unverified from that vantage point, not as the service being down. Egress proxies and port policies reset direct connections to working services, so retry through an allowed proxy tunnel or a jump host the user already trusts, label every result with where it was checked from, and account for every requested target, scheme and port in the report instead of omitting the ones that failed.
+
+- Check that a long-running transfer is still alive at the moment you report its progress. Read the destination completion and remaining bytes, the process state and whether the remote side is paused or not sharing, in the same check. A percentage from an earlier snapshot decays silently when the process dies between reports, so restate a stalled transfer as stalled with its last confirmed state instead of extrapolating an arrival time from stale numbers.
+
+## Read pasted output for what it does not prove
+
+- Check whether the output came from the machine, user and shell the block was written for before interpreting it. Output from a local shell running a server command describes the local machine, not the server, and a partial paste proves only the lines it shows.
+
+- Separate a configuration change from a failing part when health counters are clean and performance sits at a neat fraction of specification. Ask when the behavior changed, and check update history for the window the user names, before concluding the part is dying.
+
+- Correct a wrong first answer plainly and early, before the user installs or changes anything based on it. Restate what the earlier number or component actually was, then give the revised next step.
+
+## Stage a change that can cut off access
+
+- List the traps that turn a routine change into a lockout before proposing it remotely. Cover disk encryption recovery keys, cache pairing that must be undone first, a safe mode that has no networking or remote access, and whether a reboot needs a keypress.
+
+- Split the work into a preparation phase that only reads and pre-enables, a verification of the prepared values, and the change itself as a separate step the user confirms after seeing the verified values.
+
+- Prefer pre-enabling the replacement driver or path so the machine reboots normally over a safe mode detour that removes the remote access needed to finish the job.
+
+- Give the rollback and its cost in the same message as the proposal, including what stays intact and what needs a physical visit. Let the user choose the remote route with that cost stated, rather than refusing it or presenting it as safe.
+
+- Verify the payoff with the same measurement that started the diagnosis, and report before and after values side by side. Name any part of the original symptom the fix does not explain.
+
+## Available connectors
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Ask for the vendor tool output that shows current and maximum values together when the operating system hides the link or device behind a controller layer. The pair settles whether the path or the part is the limit.
+
+- Use the hardware vendor update tool for the exact model when a generic driver package exists. Prefer the validated package, and skip firmware updates over remote access unless the user accepts the lockout risk.
