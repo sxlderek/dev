@@ -35,6 +35,7 @@ are safe to reuse in any agent.
 | [siliconflow-skill](siliconflow-skill/) | SiliconFlow API workflows for chat, image generation, TTS, and ASR audio transcription. |
 | [sink](sink/) | Shorten URLs on a self-hosted Sink instance with auto comment/tags from the target page; list/search/edit/delete links. |
 | [skill-publish](skill-publish/) | Sanitize, generalize, and publish an agent skill to a public repo. |
+| [sort-alphalist](sort-alphalist/) | Sort a list pasted between `<alphalist>` tags in ascending order, keeping the format and tags, output in a code block. |
 | [ssl-checker](ssl-checker/) | Check SSL/TLS certificate expiry across hosts and ports (HTTPS, SMTPS, IMAPS, POP3S, custom) as an expiry-sorted markdown table. |
 | [stripchat-payout](stripchat-payout/) | Extract Stripchat token history into a clean Google Sheet or TSV table. |
 | [unorouter-opencode](unorouter-opencode/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
