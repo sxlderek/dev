@@ -64,14 +64,17 @@ jobs:
           RUSTDESK_PASSWORD="$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' < /dev/urandom | head -c 8)"
           echo "::add-mask::$RUSTDESK_PASSWORD"
           echo "RUSTDESK_PASSWORD=$RUSTDESK_PASSWORD" >> "$GITHUB_ENV"
-          sudo systemctl start rustdesk 2>/dev/null || sudo rustdesk --service &
-          sleep 5
+          sudo systemctl enable --now rustdesk 2>&1 | tail -5 || true
+          systemctl is-active rustdesk || true
+          pgrep -fl rustdesk || sudo nohup rustdesk --service > /tmp/rustdesk-service.log 2>&1 &
+          sleep 8
+          pgrep -fl rustdesk || true
           nohup rustdesk > /tmp/rustdesk-gui.log 2>&1 &
           sleep 10
           OK=""
           for i in $(seq 1 10); do
-            OUT="$(sudo rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
-            echo "password attempt $i: done-check"
+            OUT="$(sudo env -u DISPLAY -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
+            echo "password attempt $i: $OUT"
             if echo "$OUT" | grep -qi done; then OK=1; break; fi
             sleep 3
           done
