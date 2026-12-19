@@ -51,12 +51,13 @@ jobs:
           # the desktop session env preserved.
           sudo pkill -f 'rustdesk --tray' || true
           sleep 2
-          if ! sudo pgrep -af 'rustdesk --server' >/dev/null; then
+          if ! sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' >/dev/null; then
+            echo "Starting root rustdesk --server"
             sudo env DISPLAY="${DISPLAY:-:99}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" nohup rustdesk --server > /tmp/rustdesk-server.log 2>&1 &
           fi
           sleep 8
           pgrep -a rustdesk || true
-          sudo pgrep -af 'rustdesk --server' || { echo "WARN: no root --server"; tail -n 20 /tmp/rustdesk-server.log || true; }
+          sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' || { echo "WARN: no root --server"; tail -n 20 /tmp/rustdesk-server.log || true; }
           nohup rustdesk > /tmp/rustdesk-gui.log 2>&1 &
           sleep 10
           OK=""
