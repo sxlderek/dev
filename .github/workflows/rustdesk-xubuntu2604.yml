@@ -58,23 +58,29 @@ jobs:
           RUSTDESK_PASSWORD="$(LC_ALL=C tr -dc 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789' < /dev/urandom | head -c 8)"
           echo "::add-mask::$RUSTDESK_PASSWORD"
           echo "RUSTDESK_PASSWORD=$RUSTDESK_PASSWORD" >> "$GITHUB_ENV"
-          sudo systemctl enable --now rustdesk 2>&1 | tail -5 || true
+          sudo systemctl enable --now rustdesk 2>&1 | tail -n 5 || true
           systemctl is-active rustdesk || true
-          pgrep -fl rustdesk || sudo nohup rustdesk --service > /tmp/rustdesk-service.log 2>&1 &
+          pgrep -a rustdesk || true
+          # Round 2: --password needs admin + a --server of the SAME user (root).
+          # Runner --server gets Killed / lacks admin; systemd --service alone
+          # does not register main IPC. Kill tray, start --server as root with
+          # the desktop session env preserved.
+          sudo pkill -f 'rustdesk --tray' || true
+          sleep 2
+          if ! sudo pgrep -af 'rustdesk --server' >/dev/null; then
+            sudo env DISPLAY="${DISPLAY:-:99}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" nohup rustdesk --server > /tmp/rustdesk-server.log 2>&1 &
+          fi
           sleep 8
           pgrep -a rustdesk || true
-          # IPC for --password looks for a --server process of the SAME user;
-          # systemd service does not register as root server on 24.04, so run
-          # --server as runner and configure without sudo (sudo fallback below).
-          pgrep -af 'rustdesk --server' >/dev/null || nohup rustdesk --server > /tmp/rustdesk-server.log 2>&1 &
-          sleep 5
-          pgrep -a rustdesk || true
+          sudo pgrep -af 'rustdesk --server' || { echo "WARN: no root --server"; tail -n 20 /tmp/rustdesk-server.log || true; }
           nohup rustdesk > /tmp/rustdesk-gui.log 2>&1 &
           sleep 10
           OK=""
           for i in $(seq 1 10); do
-            if [ "$i" -le 5 ]; then
-              OUT="$(rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
+            if [ "$i" -le 6 ]; then
+              OUT="$(sudo env DISPLAY="${DISPLAY:-:99}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
+            elif [ "$i" -le 8 ]; then
+              OUT="$(sudo rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
             else
               OUT="$(sudo env -u DISPLAY -u XDG_RUNTIME_DIR -u DBUS_SESSION_BUS_ADDRESS rustdesk --password "$RUSTDESK_PASSWORD" 2>&1 || true)"
             fi
@@ -82,14 +88,14 @@ jobs:
             if echo "$OUT" | grep -qi done; then OK=1; break; fi
             sleep 3
           done
-          [ -n "$OK" ] || { echo "Failed to set password"; pgrep -a rustdesk || true; tail -20 /tmp/rustdesk-server.log /tmp/rustdesk-gui.log; exit 1; }
-          rustdesk --option approve-mode password || sudo rustdesk --option approve-mode password || true
-          rustdesk --option verification-method use-permanent-password || sudo rustdesk --option verification-method use-permanent-password || true
-          rustdesk --option allow-remote-config-modification N || sudo rustdesk --option allow-remote-config-modification N || true
-          rustdesk --option custom-rendezvous-server rd.hk.sxl.net || sudo rustdesk --option custom-rendezvous-server rd.hk.sxl.net || true
-          rustdesk --option relay-server rd.hk.sxl.net || sudo rustdesk --option relay-server rd.hk.sxl.net || true
-          rustdesk --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || sudo rustdesk --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || true
-          rustdesk --option allow-drm-capture Y || sudo rustdesk --option allow-drm-capture Y || true
+          [ -n "$OK" ] || { echo "Failed to set password"; pgrep -a rustdesk || true; echo "--- rustdesk-server.log"; tail -n 20 /tmp/rustdesk-server.log || true; echo "--- rustdesk-gui.log"; tail -n 20 /tmp/rustdesk-gui.log || true; exit 1; }
+          sudo rustdesk --option approve-mode password || rustdesk --option approve-mode password || true
+          sudo rustdesk --option verification-method use-permanent-password || rustdesk --option verification-method use-permanent-password || true
+          sudo rustdesk --option allow-remote-config-modification N || rustdesk --option allow-remote-config-modification N || true
+          sudo rustdesk --option custom-rendezvous-server rd.hk.sxl.net || rustdesk --option custom-rendezvous-server rd.hk.sxl.net || true
+          sudo rustdesk --option relay-server rd.hk.sxl.net || rustdesk --option relay-server rd.hk.sxl.net || true
+          sudo rustdesk --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || rustdesk --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || true
+          sudo rustdesk --option allow-drm-capture Y || rustdesk --option allow-drm-capture Y || true
           pgrep -a rustdesk || true
       - name: Get ID and Notify
         timeout-minutes: 10
