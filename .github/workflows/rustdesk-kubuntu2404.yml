@@ -25,7 +25,7 @@ jobs:
       - name: Start desktop session
         timeout-minutes: 5
         run: |
-          Xvfb :99 -screen 0 1920x1080x24 > /tmp/xvfb.log 2>&1 &
+          Xvfb :99 -screen 0 1440x900x24 > /tmp/xvfb.log 2>&1 &
           sleep 3
           eval "$(dbus-launch --sh-syntax)"
           echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
@@ -93,7 +93,7 @@ jobs:
           msg = EmailMessage()
           msg["From"] = os.environ["EMAIL_USERNAME"]
           msg["To"] = os.environ["EMAIL_TO"]
-          msg["Subject"] = "RustdeskVM Ready"
+          msg["Subject"] = "Rustdesk VM kubuntu2404 Ready"
           msg.set_content(f"ID: {os.environ['ID']}\nPassword: {os.environ['RUSTDESK_PASSWORD']}\nOS: {os.environ.get('VM_NAME','ubuntu2404')} KDE Plasma\nSession: {os.environ.get('SESSION_TYPE','?')}\n")
           with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
               s.starttls(); s.login(os.environ["EMAIL_USERNAME"], os.environ["EMAIL_PASSWORD"]); s.send_message(msg)

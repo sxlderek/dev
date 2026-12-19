@@ -61,7 +61,7 @@ jobs:
         shell: pwsh
         run: |
           try {
-            Set-DisplayResolution -Width 1920 -Height 1080 -Force -ErrorAction Stop
+            Set-DisplayResolution -Width 1440 -Height 900 -Force -ErrorAction Stop
           } catch {
             Write-Warning "Resolution change failed, but continuing: $_"
           }
@@ -99,7 +99,7 @@ jobs:
             }
           }
           $msg = New-Object System.Net.Mail.MailMessage($env:EMAIL_USERNAME, $env:EMAIL_TO)
-          $msg.Subject = "RustdeskVM Ready"
+          $msg.Subject = "Rustdesk VM win2025 Ready"
           $msg.Body = "ID: $finalId`nPassword: $env:RUSTDESK_PASSWORD`nRun: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}"
           $smtp = New-Object System.Net.Mail.SmtpClient("smtp.gmail.com", 587)
           $smtp.EnableSsl = $true

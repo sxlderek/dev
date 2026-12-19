@@ -36,6 +36,14 @@ jobs:
           open -a RustDesk || true
           sleep 5
           pgrep -fl RustDesk || true
+      - name: Set Display Resolution
+        run: |
+          brew install displayplacer >/dev/null 2>&1 || true
+          if command -v displayplacer >/dev/null; then
+            displayplacer "res:1440x900" || echo "WARN: displayplacer 1440x900 failed, continuing"
+          else
+            echo "WARN: displayplacer unavailable, resolution unchanged"
+          fi
       - name: Get ID and Notify
         timeout-minutes: 10
         id: rustdesk-info
@@ -67,7 +75,7 @@ jobs:
           msg = EmailMessage()
           msg["From"] = os.environ["EMAIL_USERNAME"]
           msg["To"] = os.environ["EMAIL_TO"]
-          msg["Subject"] = "RustdeskVM Ready"
+          msg["Subject"] = "Rustdesk VM macos26 Ready"
           msg.set_content(f"ID: {os.environ['ID']}\nPassword: {os.environ['RUSTDESK_PASSWORD']}\n")
           with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
               s.starttls(); s.login(os.environ["EMAIL_USERNAME"], os.environ["EMAIL_PASSWORD"]); s.send_message(msg)

@@ -32,7 +32,7 @@ jobs:
           eval "$(dbus-launch --sh-syntax)"
           echo "DBUS_SESSION_BUS_ADDRESS=$DBUS_SESSION_BUS_ADDRESS" >> "$GITHUB_ENV"
           # KDE Plasma Wayland: kwin virtual output + startplasma-wayland
-          nohup dbus-run-session kwin_wayland --virtual --width 1920 --height 1080 --xwayland startplasma-wayland > /tmp/kwin-wayland.log 2>&1 &
+          nohup dbus-run-session kwin_wayland --virtual --width 1440 --height 900 --xwayland startplasma-wayland > /tmp/kwin-wayland.log 2>&1 &
           for i in $(seq 1 15); do
             SOCK=$(ls "$XDG_RUNTIME_DIR"/wayland-* 2>/dev/null | grep -v '\.lock$' | head -1 || true)
             if [ -n "$SOCK" ] && [ -S "$SOCK" ]; then SESSION_TYPE=wayland; WAYLAND_DISPLAY=$(basename "$SOCK"); break; fi
@@ -49,7 +49,7 @@ jobs:
           else
             echo "Wayland failed to come up, falling back to Xvfb+KDE Plasma X11"
             tail -30 /tmp/kwin-wayland.log || true
-            Xvfb :99 -screen 0 1920x1080x24 > /tmp/xvfb.log 2>&1 &
+            Xvfb :99 -screen 0 1440x900x24 > /tmp/xvfb.log 2>&1 &
             sleep 3
             nohup startplasma-x11 > /tmp/plasma.log 2>&1 &
             sleep 12
@@ -116,7 +116,7 @@ jobs:
           msg = EmailMessage()
           msg["From"] = os.environ["EMAIL_USERNAME"]
           msg["To"] = os.environ["EMAIL_TO"]
-          msg["Subject"] = "RustdeskVM Ready"
+          msg["Subject"] = "Rustdesk VM kubuntu2604 Ready"
           msg.set_content(f"ID: {os.environ['ID']}\nPassword: {os.environ['RUSTDESK_PASSWORD']}\nOS: {os.environ.get('VM_NAME','ubuntu2604')} KDE Plasma\nSession: {os.environ.get('SESSION_TYPE','?')}\n")
           with smtplib.SMTP("smtp.gmail.com", 587, timeout=30) as s:
               s.starttls(); s.login(os.environ["EMAIL_USERNAME"], os.environ["EMAIL_PASSWORD"]); s.send_message(msg)
