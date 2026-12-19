@@ -30,6 +30,9 @@ jobs:
           sudo "$EXE" --option approve-mode password || true
           sudo "$EXE" --option verification-method use-permanent-password || true
           sudo "$EXE" --option allow-remote-config-modification N || true
+          sudo "$EXE" --option custom-rendezvous-server rd.hk.sxl.net || true
+          sudo "$EXE" --option relay-server rd.hk.sxl.net || true
+          sudo "$EXE" --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || true
           open -a RustDesk || true
           sleep 5
           pgrep -fl RustDesk || true

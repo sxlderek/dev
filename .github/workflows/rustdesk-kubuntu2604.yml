@@ -82,6 +82,9 @@ jobs:
           sudo rustdesk --option approve-mode password || true
           sudo rustdesk --option verification-method use-permanent-password || true
           sudo rustdesk --option allow-remote-config-modification N || true
+          sudo rustdesk --option custom-rendezvous-server rd.hk.sxl.net || true
+          sudo rustdesk --option relay-server rd.hk.sxl.net || true
+          sudo rustdesk --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= || true
           sudo rustdesk --option allow-drm-capture Y || true
           pgrep -fl rustdesk || true
       - name: Get ID and Notify
