@@ -24,6 +24,7 @@ are safe to reuse in any agent.
 | [icon-gen](icon-gen/) | `icon-gen <prompt>`: generate app icon (mascot style default, 9 styles) + export Android/iOS/favicon sets. |
 | [idocr](idocr/) | Multi-country identity document (national IDs, passports) OCR using vision models and image pre-processing. |
 | [linkding-tag](linkding-tag/) | Clean up Linkding bookmarks: dedupe normalized URLs, tag untagged with 1-3 tags, trim >3 tags, verify by re-export. |
+| [memos](memos/) | Memos instance helper: list/search/add memos, `memos add <url>` page-to-markdown with key images hosted on ImgBed and embedded, and tagging keeping every memo at 2-4 tags in H1/tags/blank-line format. |
 | [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |
 | [pet-tag-avatar](pet-tag-avatar/) | Generate 1:1 manga baby pet avatars wearing prominent rectangular silver name ID tags. |
 | [picx](picx/) | PicX-style image hosting and management via GitHub API with CDN linking (jsDelivr, Statically). |
