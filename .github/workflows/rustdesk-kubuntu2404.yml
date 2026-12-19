@@ -45,19 +45,41 @@ jobs:
           sudo systemctl enable --now rustdesk 2>&1 | tail -n 5 || true
           systemctl is-active rustdesk || true
           pgrep -a rustdesk || true
-          # Round 2: --password needs admin + a --server of the SAME user (root).
-          # Runner --server gets Killed / lacks admin; systemd --service alone
-          # does not register main IPC. Kill tray, start --server as root with
-          # the desktop session env preserved.
-          sudo pkill -f 'rustdesk --tray' || true
+          # Round 4: --password needs admin + a --server of the SAME user (root).
+          # Evidence 50457892452: root --server immediately Killed while the
+          # systemd --service was running ("No active ipc"); tray respawns.
+          # Stop the service first so it cannot kill/respawn-compete with the
+          # manually started root --server, then kill tray/service leftovers.
+          sudo systemctl stop rustdesk || true
           sleep 2
+          sudo pkill -f 'rustdesk --tray' || true
+          sudo pkill -f '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --service' || true
+          sleep 2
+          pgrep -a rustdesk || true
+          # Ensure session runtime dir exists (700). Keep runner ownership:
+          # desktop/GUI run as runner; root --server bypasses perms. Chowning
+          # to root would break the runner session using the same dir.
+          mkdir -p "${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}"
+          chmod 700 "${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" || true
+          ls -ld "${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" || true
           if ! sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' >/dev/null; then
             echo "Starting root rustdesk --server"
             sudo env DISPLAY="${DISPLAY:-:99}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" nohup rustdesk --server > /tmp/rustdesk-server.log 2>&1 &
           fi
           sleep 8
           pgrep -a rustdesk || true
-          sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' || { echo "WARN: no root --server"; tail -n 20 /tmp/rustdesk-server.log || true; }
+          if ! sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' >/dev/null; then
+            echo "WARN: no root --server after start (Killed?)"
+            tail -n 20 /tmp/rustdesk-server.log || true
+            free -h || true
+            sudo dmesg 2>/dev/null | tail -n 20 || true
+            echo "Retrying root --server once"
+            sudo pkill -f 'rustdesk --tray' || true
+            sudo env DISPLAY="${DISPLAY:-:99}" XDG_RUNTIME_DIR="${XDG_RUNTIME_DIR:-/tmp/xdg-runtime}" WAYLAND_DISPLAY="${WAYLAND_DISPLAY:-}" DBUS_SESSION_BUS_ADDRESS="${DBUS_SESSION_BUS_ADDRESS:-}" nohup rustdesk --server > /tmp/rustdesk-server.log 2>&1 &
+            sleep 8
+            pgrep -a rustdesk || true
+            sudo pgrep -af '^(/usr/bin/|/usr/share/rustdesk/)?rustdesk --server' || { echo "WARN: root --server still absent"; tail -n 20 /tmp/rustdesk-server.log || true; free -h || true; sudo dmesg 2>/dev/null | tail -n 20 || true; }
+          fi
           nohup rustdesk > /tmp/rustdesk-gui.log 2>&1 &
           sleep 10
           OK=""
@@ -74,6 +96,7 @@ jobs:
             sleep 3
           done
           [ -n "$OK" ] || { echo "Failed to set password"; pgrep -a rustdesk || true; echo "--- rustdesk-server.log"; tail -n 20 /tmp/rustdesk-server.log || true; echo "--- rustdesk-gui.log"; tail -n 20 /tmp/rustdesk-gui.log || true; exit 1; }
+          sudo rustdesk --option allow-linux-headless Y || true
           sudo rustdesk --option approve-mode password || rustdesk --option approve-mode password || true
           sudo rustdesk --option verification-method use-permanent-password || rustdesk --option verification-method use-permanent-password || true
           sudo rustdesk --option allow-remote-config-modification N || rustdesk --option allow-remote-config-modification N || true
