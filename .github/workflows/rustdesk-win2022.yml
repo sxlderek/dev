@@ -42,9 +42,9 @@ jobs:
           & $exe --option approve-mode password | Out-String | Write-Host
           & $exe --option verification-method use-permanent-password | Out-String | Write-Host
           & $exe --option allow-remote-config-modification N | Out-String | Write-Host
-          & $exe --option custom-rendezvous-server rd.hk.sxl.net | Out-String | Write-Host
-          & $exe --option relay-server rd.hk.sxl.net | Out-String | Write-Host
-          & $exe --option key W3ZJuc3s2d0a3Pt+vU9TWzavAxYO3HFi1AGppiqf2kw= | Out-String | Write-Host
+          & $exe --option custom-rendezvous-server rustdesk.sxl.net | Out-String | Write-Host
+          & $exe --option relay-server rustdesk.sxl.net | Out-String | Write-Host
+          & $exe --option key dJUMrWAotb1nwfUYoW1OXvxGEHT+J4pK9oJKQxHeYh4= | Out-String | Write-Host
           $out = (& $exe --password $env:RUSTDESK_PASSWORD | Out-String)
           Write-Host "password set output: $out"
           Start-Sleep -Seconds 5
