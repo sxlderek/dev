@@ -1,7 +1,7 @@
 ---
 name: remote-machine-diagnosis
 description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -23,13 +23,15 @@ license: MIT
 
 - Name the exact package a GUI fix needs, and warn off a search term that installs a different one. Say when a GUI store may not list library packages at all, so a missing search result is not read as the package not existing.
 
+- Establish the network topology before naming a NAT, hairpin or firewall cause. Place the client, the server and the DNS answer on their actual networks first, because a private client address plus a public server address and a fast ping do not show the server sits behind the client's router. Ask where the server is attached when that placement is unknown, instead of building a fix on an assumed loopback path.
+
 ## Check your own client and vantage point first
 
 - Name the stage an access failure reached before naming a cause. A connect timeout, a reset before the banner, an authentication denial and an API function error are different failures, and none of them alone proves a missing key, a missing permission or a down service.
 
 - Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used, and for SSH run verbose output with an explicit identity file and identities-only mode to see which keys were actually offered. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
 
-- Treat a reset or timeout from one network vantage point as unverified from that vantage point, not as the service being down. Egress proxies and port policies reset direct connections to working services, so retry through an allowed proxy tunnel or a jump host the user already trusts, label every result with where it was checked from, and account for every requested target, scheme and port in the report instead of omitting the ones that failed.
+- Treat both a reset and a successful connect from one network vantage point as unverified until the checker is shown able to return the opposite answer. Egress proxies and port policies reset direct connections to working services, and an egress proxy can also accept every port instantly, including closed ones. Retry through an allowed proxy tunnel or a jump host the user already trusts, run a known closed port as a control, or confirm from an external checker or the user's own client, and label every result with where it was checked from, accounting for every requested target, scheme and port instead of omitting the ones that failed.
 
 - Check that a long-running transfer is still alive at the moment you report its progress. Read the destination completion and remaining bytes, the process state and whether the remote side is paused or not sharing, in the same check. A percentage from an earlier snapshot decays silently when the process dies between reports, so restate a stalled transfer as stalled with its last confirmed state instead of extrapolating an arrival time from stale numbers.
 

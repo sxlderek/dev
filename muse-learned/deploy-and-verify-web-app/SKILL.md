@@ -1,7 +1,7 @@
 ---
 name: deploy-and-verify-web-app
 description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -29,6 +29,8 @@ license: MIT
 
 - Offer the route the user controls when the connector cannot grant the scope, such as an API token with the named permissions entered through secure entry. State the exact permissions to add, and say to add them to the token rather than replace the permissions it already has.
 
+- Separate the user's standing approval from runtime approval cards when automating a publish or deploy. The user can grant the first and cannot waive the second, so never flatly refuse the automation. Prepare, scan and batch the work into as few writes as possible, attempt it under the standing approval, and report any card blocked step as pending with what remains, rather than claiming it done or refusing the whole request.
+
 ## Verify through the user's own path
 
 - Verify the deployed result the way the user reaches it, not only from the server side. A homepage returning 200 and old links still redirecting does not prove the bookmarklet, the dashboard or the API client still works.
@@ -45,6 +47,8 @@ license: MIT
 
 - Name the browser, profile and account a check actually used. A pre-existing signed-in session in the user's own browser proves what that session can see, not that a saved login works, so verify a credential claim in a fresh session or report the credential itself as untested.
 
+- Confirm work assigned to the user's own desktop browser landed in that browser before asking for a sign-in. A sign-in card from the wrong profile is a routing failure to retry, not an action for the user.
+
 - Verify the destination copy where the user will look for it, with its size, hash or listing read back from the destination. A successful upload command and a correct source file still leave a stale or missing copy when the destination folder, account or sync state is not the one the user is watching.
 
 - For a remote access or authentication service, verify the credential landed in the config of the process that authenticates, not the interactive user who set it. A service account and a GUI user often keep separate configs, so require the setter's success output plus a password entry in the service profile, and call it ready only after an actual client connect or label that connect untested. An issued ID, a sent notification and a keep-alive step prove none of it.
@@ -52,6 +56,12 @@ license: MIT
 - Treat public repository and CI logs as public. Mask connection IDs and generated passwords in log output, deliver them only through a private channel, and re-audit that exposure before copying a workflow or deployment to a new operating system or host, because the copy carries the exposure with it.
 
 - Put a timeout on install and configure steps that wait on a service or IPC call. A step that hangs without one burns the full job limit, and comparing its duration with a sibling variant that finished in seconds is what shows it is stuck.
+
+- Make process detection in a workflow or install script unable to match itself. A full command line search pattern appears in the searching shell's own command line, so prefer an exact process name, a pidfile or a bracketed pattern, and log the match it found.
+
+- Keep one owner for a daemon a setter talks to over IPC. Run the setter as the same user with the same runtime directory as the daemon, and stop a service manager copy before starting a manual one, because two owners or a mismatched user leave the setter with no active IPC.
+
+- Read the failing step log before each new fix round. Stacking guessed fixes on a configure step hides which change mattered and burns a full run per guess.
 
 ## Clean up and report what was and was not proven
 

@@ -1,7 +1,7 @@
 ---
 name: paste-ready-shell-commands
 description: "Write short bash or PowerShell blocks the user can paste verbatim into a shell on their own machine to install, configure or check something, with the right user, tools and values baked in."
-version: 1.0.0
+version: 1.1.0
 license: MIT
 ---
 
@@ -9,19 +9,27 @@ license: MIT
 
 ## Assume the block is pasted whole
 
-- Treat every command block for the user's own machine as text they will paste verbatim into whatever shell is already open, possibly as the wrong user or in the wrong directory.
+- Treat every command block for the user's own machine as text they will paste verbatim into whatever shell is already open, possibly as the wrong user or in the wrong directory, and put every critical precondition inside the block itself rather than in prose above it, because prose is what gets skipped when pasting.
 
-- Put every critical precondition inside the block itself, never only in prose above it, because prose above the block is what gets skipped when pasting.
+- Wrap the whole block in one compound statement so it runs as a unit, such as an `if` and `else` enclosing every line, a PowerShell script block invoked with `& { ... }`, or a bash subshell. Guard inside it on the user, testing `id -un` in bash or `$env:USERNAME` in PowerShell, change into the expected directory or guard on it, and print the expected and actual user, host and directory with the one action that fixes a mismatch, such as leaving a root shell and pasting again.
 
-- Open a user-scoped block with a guard inside the block that prints the actual user and stops the rest of the block when it is not the expected user, for example an `if` wrapper in bash testing `id -un`, or the equivalent `if` wrapper in PowerShell testing `$env:USERNAME`.
+- Never rely on a bare `whoami` line, a failing test on its own line, or a top level `return`, `break` or `continue` after a stop message to stop a pasted block, and avoid `exit` because it closes the user's shell. An interactive shell keeps executing the following pasted lines, including the writes the guard was meant to prevent, which is how a short install block with a bare `whoami` still runs its sudo step as whoever pasted it.
 
-- Change into the expected directory inside the block, or guard on the current directory the same way, when relative paths in the block depend on where the user is standing.
+- Name the target host in the first comment even for a one-liner, and guard on the hostname inside the block when the command only makes sense on a remote server. A server path pasted into a local shell fails confusingly, and a server command pasted locally can succeed in the wrong place.
 
-- Never rely on a bare `whoami` line or a failing test on its own line to stop a pasted block, because an interactive shell keeps executing the following pasted lines.
+- Define every variable a block uses inside that same block. Never rely on a variable set by an earlier block or an earlier paste in the same session, because the user may paste only part of a block, open a new shell, or run the blocks in a different order.
 
-- Avoid `exit` as the guard in an interactive paste, because it closes the user's shell instead of just skipping the block.
+## Match the shell that is actually open
 
-- State the expected user and host in the guard message itself, with the one action that fixes it, such as leaving a root shell and pasting again.
+- Write for the shell the user is most likely standing in, and name that shell in the block's first comment when the block is long enough to carry one, because a block labelled for one shell still gets pasted into another.
+
+- Never send a cmd.exe built-in such as `mklink` bare into PowerShell, where it is not recognized. Give the native PowerShell command first, or wrap it as `cmd /c mklink ...` so it works from either shell.
+
+- Remember that PowerShell aliases shadow external programs of the same name, so a `pwd.bat` on the path does not run as `pwd` until the alias is removed or the file is renamed. Say which name actually invokes a script you hand over.
+
+- Treat cmd.exe pseudo-variables such as `%CD%` as values only cmd.exe expands, never as environment variables a child process can read. Pass `"%CD%"` as an argument instead of reading it from the environment in Python or PowerShell.
+
+- Parse combined short flags when emulating a Unix tool, so `-LP` works as well as `-L` and `-P`, and state which flag wins when they conflict. Test the parser against the combined forms before sending.
 
 ## Use only tools the machine is known to have
 
@@ -43,14 +51,48 @@ license: MIT
 
 - Validate any embedded JSON or other structured text locally before sending the block, and say it was validated only when you actually ran that check.
 
+- Copy an exact configuration string the user must reproduce, such as a filename encoded host and key or a connection string, from the vendor documentation character for character, including required fields and trailing delimiters. A near miss is often ignored silently rather than rejected, so the user sees a working program on the wrong server and no error to report.
+
+- Verify a disable or config mechanism against the version actually installed before putting it in a block. A legacy marker file or setting can be ignored by the current release while looking correct.
+
+- Count every reference to a changed name before proposing a search and replace patch, including sub-namespaces and helper classes. Patching the obvious occurrences leaves the rest fatal.
+
 - Re-check field nesting when editing a block the user pasted back, because a merged fragment such as a settings key followed by a limit key is invalid JSON even when each fragment looked right alone.
 
-- End the block with the verification command that proves the result, such as listing models or printing a version, so the pasted output answers the next question without another round trip.
+- End the block with the verification that proves the result, such as listing models, printing a version, or reading back each changed value and comparing it with the expected value. Print a success line only when that comparison passes, because an unconditional success line prints even when an earlier write failed in a shell that was not elevated. Set the shell to stop on error inside the compound block and check the exit code of native commands explicitly.
+
+- Never suppress stderr on a state-changing command the user pastes, such as `systemctl disable --now ... 2>/dev/null`, because the hidden error is the difference between done and silently still running. Suppress it only on read-only probes where a missing item is an expected answer, and even then prefer printing that answer.
+
+- Label every line of diagnostic output with the item it describes, for example by looping and echoing each unit name beside its state, because an unlabeled positional list forces the user and you to count lines to map results back to inputs.
+
+- Treat empty output from a search pattern as unproven, never as a false or off result, because a guessed config key or a pattern that cannot match also prints nothing. Check the pattern against the real file structure first, or print the whole relevant section so the answer is visible either way.
+
+- Keep destructive steps out of a check block. A purge, move-then-delete, change plus verification print plus restart, or reboot pasted in the same block as its own check runs before the user can read the check result, so send the check first and the destructive block only after its output confirms the precondition.
+
+- Search later scripts and snippets for the old name whenever an earlier step renames an executable, a path or a setting. A follow-up script that still launches the pre-rename name fails on exactly the machines where the earlier fix was applied.
+
+- Verify platform semantics before claiming what a command returns, especially path resolution, link targets and current-directory APIs, where a plausible call can silently return the logical path or nothing. When you cannot test on the user's operating system, label the block untested there and give the expected output for their exact case so a wrong result is obvious.
+
+- Verify how a long-running copy or sync command actually stops and resumes before advising an interrupt, because one interrupt can mean reconnect and continue rather than stop. Confirm the stop keystrokes, and prove a rerun is idempotent with its dry-run mode and skipped count, before telling the user to interrupt and rerun.
 
 ## Ask for output that cannot leak secrets
 
 - Name the exact commands whose output you want back, instead of asking for terminal output in general.
 
+- Treat a partial paste as partial evidence. When the user sends only the tail of a block's output, ask for the missing lines or send a short read-only check of the values that matter, instead of calling the phase clean from a success line that may print unconditionally.
+
 - Warn against pasting output that expands secrets, such as an expanded compose config, a full environment dump or a config file containing keys, and ask for the specific lines that settle the question instead.
 
 - Flag it once and advise rotation when pasted output does contain real keys, and never repeat the values back.
+
+## Available connectors
+
+- Use `muse.connector_search` to find other connectors and `muse.skill_search` to find related skills.
+
+- If nothing here fits, look on the web for a maintained API or MCP server and set it up with [Custom Connectors and MCPs](/opt/muse/skills/custom-connector-setup/SKILL.md), or build a custom connector.
+
+## Alternatives for better results
+
+- Offer a merge version only when preserving existing config matters, because the short overwrite block is easier to paste and audit.
+
+- Split a long install into a check block and an install block when a precondition such as CPU features or an existing runtime decides whether the install can work at all.
