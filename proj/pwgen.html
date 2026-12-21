@@ -1,4 +1,10 @@
 <!doctype html>
+<!--
+  PURPOSE: Random Passwords and Keys Generator page (client-side only).
+  USAGE:   Open in a browser; also embedded in mytools at /pwgen.
+  LICENSE: MIT License / (C) @sxlderek
+  REQUIRE: Modern browser with Web Crypto; no network
+-->
 <html lang="en">
   <head>
     <meta charset="utf-8" />
@@ -343,23 +349,28 @@
         var ALPHA = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz";
         var ALNUM = ALPHA + "0123456789";
         // 17 chars: starts and ends with a letter, 1-2 underscores inside,
-        // everything else alphanumeric.
+        // everything else alphanumeric, and always at least one uppercase,
+        // one lowercase and one digit.
         function randomPassword() {
-          var chars = [pick(ALPHA)];
-          for (var i = 0; i < 15; i++) chars.push(pick(ALNUM));
-          chars.push(pick(ALPHA));
-          var underscores = 1 + randInt(2);
-          var positions = [];
-          while (positions.length < underscores) {
-            var pos = 1 + randInt(15); // interior positions 1..15
-            var ok = true;
-            for (var j = 0; j < positions.length; j++) {
-              if (Math.abs(positions[j] - pos) <= 1) { ok = false; break; }
+          var password;
+          do {
+            var chars = [pick(ALPHA)];
+            for (var i = 0; i < 15; i++) chars.push(pick(ALNUM));
+            chars.push(pick(ALPHA));
+            var underscores = 1 + randInt(2);
+            var positions = [];
+            while (positions.length < underscores) {
+              var pos = 1 + randInt(15); // interior positions 1..15
+              var ok = true;
+              for (var j = 0; j < positions.length; j++) {
+                if (Math.abs(positions[j] - pos) <= 1) { ok = false; break; }
+              }
+              if (ok) positions.push(pos);
             }
-            if (ok) positions.push(pos);
-          }
-          positions.forEach(function (pos) { chars[pos] = "_"; });
-          return chars.join("");
+            positions.forEach(function (pos) { chars[pos] = "_"; });
+            password = chars.join("");
+          } while (!/[A-Z]/.test(password) || !/[a-z]/.test(password) || !/[0-9]/.test(password));
+          return password;
         }
 
         var HEX = "0123456789ABCDEF";
