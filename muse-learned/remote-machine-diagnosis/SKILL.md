@@ -1,7 +1,7 @@
 ---
 name: remote-machine-diagnosis
 description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -32,6 +32,8 @@ license: MIT
 - Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used, and for SSH run verbose output with an explicit identity file and identities-only mode to see which keys were actually offered. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
 
 - Treat both a reset and a successful connect from one network vantage point as unverified until the checker is shown able to return the opposite answer. Egress proxies and port policies reset direct connections to working services, and an egress proxy can also accept every port instantly, including closed ones. Retry through an allowed proxy tunnel or a jump host the user already trusts, run a known closed port as a control, or confirm from an external checker or the user's own client, and label every result with where it was checked from, accounting for every requested target, scheme and port instead of omitting the ones that failed.
+
+- Try a no-approval external vantage point before asking the user to approve a jump host retry. When the user says a service is back but your own check still times out and the jump host check is waiting on an approval card, a public multi-node checker can settle reachability for each port without any card, and comparing the current DNS answer with the one from the failing check can show an address change that explains the timeouts. Label that result as reachability only, because a TCP connect from external nodes proves neither the certificate nor authentication.
 
 - Check that a long-running transfer is still alive at the moment you report its progress. Read the destination completion and remaining bytes, the process state and whether the remote side is paused or not sharing, in the same check. A percentage from an earlier snapshot decays silently when the process dies between reports, so restate a stalled transfer as stalled with its last confirmed state instead of extrapolating an arrival time from stale numbers.
 

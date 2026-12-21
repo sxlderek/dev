@@ -1,7 +1,7 @@
 ---
 name: deploy-and-verify-web-app
 description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
-version: 1.1.0
+version: 1.2.0
 license: MIT
 ---
 
@@ -10,6 +10,10 @@ license: MIT
 ## Inventory the current deployment first
 
 - List what the live deployment already has before upgrading or redeploying it. Cover storage and bindings, secret and variable names without their values, domains and routes, scheduled jobs, and the data migration path to the new version.
+
+- Identify the exact variant and version in Settings or About before declaring what a deployment can do. A fork or platform port can reuse the upstream frontend and terminology while replacing runtime features with build-time presets, so a familiar landing page proves the interface, not the capability. Open the editor menu that would hold the feature and confirm the control exists before promising a configuration path or asking the user to choose between options that depend on it.
+
+- Read a write-capable helper's source or documentation before probing it with a help flag. A helper with no help handling can treat the flag as its payload argument and create a real record, so learn its usage from the code or docs first, and verify and remove any record a probe creates before doing the intended write.
 
 - Separate build-time settings from runtime settings, and carry build-time values into the new build explicitly. A flag that was set as a runtime secret on the old version may need to be set at build time on the new one, and the deploy succeeds either way while the behavior silently disappears.
 
