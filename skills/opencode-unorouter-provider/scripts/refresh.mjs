@@ -9,6 +9,7 @@
 //   2. GET https://api.unorouter.com/v1/models (live inventory).
 //   3. Keeps text/chat models only:
 //      - drops every id ending in ":free"
+//      - drops ids starting with claude-, or-, or gemini-
 //      - drops models whose endpoint types are purely non-text
 //        (image-generation / aihorde / typesafe-decisions / embedding-* / aihorde)
 //      - drops models whose id signals image / video / audio / embedding / tts
@@ -32,6 +33,7 @@ const CATALOG_URL = "https://models.dev/api.json";
 const NON_TEXT_TYPES = ["image-generation", "aihorde", "typesafe-decisions"];
 // Ids that are image/video/audio/embedding/tts despite sometimes advertising "openai".
 const NON_TEXT_ID = /(embedding|image|nano-banana|video|tts|speech|audio|diffusion|sdxl|inpaint)/i;
+const EXCLUDED_PREFIXES = ["claude-", "or-", "gemini-"];
 
 const args = new Set(process.argv.slice(2));
 const DRY_RUN = args.has("--dry-run");
@@ -143,6 +145,7 @@ function stripJsonc(text) {
 function isTextModel(m) {
   const types = m.supported_endpoint_types || [];
   if (m.id.endsWith(":free")) return false;
+  if (EXCLUDED_PREFIXES.some((prefix) => m.id.startsWith(prefix))) return false;
   if (types.some((t) => NON_TEXT_TYPES.includes(t) || /^embedding/i.test(t))) return false;
   if (NON_TEXT_ID.test(m.id)) return false;
   return true;

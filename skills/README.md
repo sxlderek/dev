@@ -41,7 +41,7 @@ are safe to reuse in any agent.
 | [sort-alphalist](sort-alphalist/) | Sort a list pasted between `<alphalist>` tags in ascending order, keeping the format and tags, output in a code block. |
 | [ssl-checker](ssl-checker/) | Check SSL/TLS certificate expiry across hosts and ports (HTTPS, SMTPS, IMAPS, POP3S, custom) as an expiry-sorted markdown table. |
 | [stripchat-payout](stripchat-payout/) | Extract Stripchat token history into a clean Google Sheet or TSV table. |
-| [unorouter-opencode](unorouter-opencode/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
+| [opencode-unorouter-provider](opencode-unorouter-provider/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
 | [whatis](whatis/) | `whatis <term>`: 2-3 bullet explanation with verified link, routing AI providers/models/domains to specialist skills. |
 | [whois](whois/) | Domain WHOIS, DNS records (A, AAAA, NS, MX, TXT/SPF/DMARC), SSL certificates, web screenshots, and free-domain expiry checks (*.pp.ua, *.eu.org, *.us.kg). |
 | [yoursafe-transfer](yoursafe-transfer/) | Check Yoursafe balance and prepare SEPA transfers to a saved beneficiary. |

@@ -1,5 +1,5 @@
 ---
-name: UnoRouter OpenCode
+name: opencode-unorouter-provider
 description: Fetch UnoRouter text models (excluding `:free`) and register them in OpenCode so they are selectable as unorouter/<id>.
 ---
 
