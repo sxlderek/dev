@@ -1,7 +1,7 @@
 ---
 name: remote-machine-diagnosis
 description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
-version: 1.2.0
+version: 1.3.0
 license: MIT
 ---
 
@@ -29,11 +29,15 @@ license: MIT
 
 - Name the stage an access failure reached before naming a cause. A connect timeout, a reset before the banner, an authentication denial and an API function error are different failures, and none of them alone proves a missing key, a missing permission or a down service.
 
-- Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used, and for SSH run verbose output with an explicit identity file and identities-only mode to see which keys were actually offered. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
+- Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used. For SSH, on the first permission denied result, retry with verbose output, an explicit identity file and identities-only mode before messaging the user at all, and never tell them to add a key until that retry shows the right key was offered and rejected. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
 
 - Treat both a reset and a successful connect from one network vantage point as unverified until the checker is shown able to return the opposite answer. Egress proxies and port policies reset direct connections to working services, and an egress proxy can also accept every port instantly, including closed ones. Retry through an allowed proxy tunnel or a jump host the user already trusts, run a known closed port as a control, or confirm from an external checker or the user's own client, and label every result with where it was checked from, accounting for every requested target, scheme and port instead of omitting the ones that failed.
 
 - Try a no-approval external vantage point before asking the user to approve a jump host retry. When the user says a service is back but your own check still times out and the jump host check is waiting on an approval card, a public multi-node checker can settle reachability for each port without any card, and comparing the current DNS answer with the one from the failing check can show an address change that explains the timeouts. Label that result as reachability only, because a TCP connect from external nodes proves neither the certificate nor authentication.
+
+- Get the port list from the vendor documentation for the exact version being deployed, and confirm the listening sockets on the server, before asking the user to open firewall ports. Port sets change between major versions, and stating them from memory or a community image sends the user to the firewall repeatedly with a different list each time. Keep three states separate in the report, namely listening on the server, reachable through the firewall, and accepting the real protocol, because a service can refuse a plain TCP probe that does not speak its protocol while the firewall rule is already correct.
+
+- When a monitor or API client fails on a page that loads in a browser, replicate the failing client before naming a cause. Send a cookieless request with the same method, headers and redirect handling, and compare the redirect chain and status against the browser request, because a cookie the browser already holds can be what steers it away from an internal port or login path that a stateless checker hits every time. Verify any header or cookie fix with that same cookieless request before proposing it.
 
 - Check that a long-running transfer is still alive at the moment you report its progress. Read the destination completion and remaining bytes, the process state and whether the remote side is paused or not sharing, in the same check. A percentage from an earlier snapshot decays silently when the process dies between reports, so restate a stalled transfer as stalled with its last confirmed state instead of extrapolating an arrival time from stale numbers.
 

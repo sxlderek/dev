@@ -1,7 +1,7 @@
 ---
 name: deploy-and-verify-web-app
 description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
-version: 1.2.0
+version: 1.3.0
 license: MIT
 ---
 
@@ -43,11 +43,15 @@ license: MIT
 
 - Send the cross-origin preflight request and the actual request shape when any client runs on another origin. Preflight requests carry no credentials, so authentication middleware that rejects them breaks browser clients while direct API calls keep working.
 
-- Check every place the user asked the app to live, such as a host, a Worker and a repository, and confirm the served content matches what was deployed. Name any place that could not be updated, such as a binary file a connector cannot push, instead of claiming the mirror is complete.
+- Check every place the user asked the app to live, such as a host, a Worker and a repository, and confirm the served content matches what was deployed. Name any place that could not be updated, such as a binary file a connector cannot push, instead of claiming the mirror is complete. Apply the same listing to duplicated logic, such as an embedded page, a standalone site and a repository file carrying the same code, and verify each served copy after a fix, since fixing the copy in front of you leaves the others running the old behavior.
 
-- Distinguish a stale client cache from a failed deploy before redeploying. Compare the bytes or headers the server returns now against the new version, and say plainly when the server is correct and the old copy is a browser cache or service worker the user must clear.
+- Distinguish a stale client cache from a failed deploy before redeploying. Compare the bytes or headers the server returns now against the new version, and say plainly when the server is correct and the old copy is a browser cache or service worker. Prevent the repeat by versioning or cache busting changed static assets and serving a self unregistering service worker where an old one may still control the origin, then verify with a normal load in the user's browser rather than a hard refresh, because a hard refresh passes while the user's next ordinary visit still gets the stale copy.
+
+- Property test any generator or converter against every rule it claims, at volume and at the boundaries, before calling it done. Sample enough outputs to catch a rule that fails only sometimes, such as a required character class missing from a fraction of generated values, and round trip the largest allowed input through both directions, because an encode limit can produce output that the decode limit then rejects.
 
 - Verify the rendered page and the count of each element, not merely that a URL returns 200 and contains the expected asset. A theme or template can render the same image, banner or block from a featured slot and again from the content, so count occurrences of the asset or heading on each page against the expected number, or look at a screenshot, before calling the placement done.
+
+- For a size or layout change, measure the innermost element the user sees and not only its container or frame, because widening the frame while the card inside keeps its maximum width and centering leaves the gutters the user asked to remove. Hold the done report until that rendered check returns.
 
 - Name the browser, profile and account a check actually used. A pre-existing signed-in session in the user's own browser proves what that session can see, not that a saved login works, so verify a credential claim in a fresh session or report the credential itself as untested.
 
