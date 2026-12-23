@@ -26,8 +26,7 @@ are safe to reuse in any agent.
 | [idocr](idocr/) | Multi-country identity document (national IDs, passports) OCR using vision models and image pre-processing. |
 | [ispconfig-website-archive](ispconfig-website-archive/) | Archive a whole ISPConfig website (web/private/webdav + database dumps) into a dated zip and deliver via Syncthing or OneDrive. |
 | [linkding-tag](linkding-tag/) | Clean up Linkding bookmarks: dedupe normalized URLs, tag untagged with 1-3 tags, trim >3 tags, verify by re-export. |
-| [memos](memos/) | Memos instance helper: list/search/add memos, `memos add <url>` page-to-markdown with key images hosted on ImgBed and embedded, and tagging keeping every memo at 2-4 tags in H1/tags/blank-line format. |
-| [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |
+| [memos](memos/) | Memos instance helper: list/search/add memos, `memos add <url>` page-to-markdown with key images hosted on ImgBed and embedded, and tagging keeping every memo at 2-4 tags in H1/tags/blank-line format. || [muse-ssl-checker](muse-ssl-checker/) | SSL/TLS certificate expiry checker with persistent host list (list/add/del), proxy CONNECT and SSH jump-host fallback for blocked hosts. |
 | [pet-tag-avatar](pet-tag-avatar/) | Generate 1:1 manga baby pet avatars wearing prominent rectangular silver name ID tags. |
 | [picx](picx/) | PicX-style image hosting and management via GitHub API with CDN linking (jsDelivr, Statically). |
 | [pwgen](pwgen/) | Generate a 17-character custom pattern password starting and ending with lowercase, with mixed case, digits, and underscores. |
@@ -42,6 +41,7 @@ are safe to reuse in any agent.
 | [ssl-checker](ssl-checker/) | Check SSL/TLS certificate expiry across hosts and ports (HTTPS, SMTPS, IMAPS, POP3S, custom) as an expiry-sorted markdown table. |
 | [stripchat-payout](stripchat-payout/) | Extract Stripchat token history into a clean Google Sheet or TSV table. |
 | [opencode-unorouter-provider](opencode-unorouter-provider/) | Refresh UnoRouter's non-free text model inventory into OpenCode's selectable model configuration. |
+| [opencode-operator](opencode-operator/) | Install and set up Operator Memory (aerovato/operator-memory) for OpenCode, with pre-answered User Partition Express setup defaults. |
 | [whatis](whatis/) | `whatis <term>`: 2-3 bullet explanation with verified link, routing AI providers/models/domains to specialist skills. |
 | [whois](whois/) | Domain WHOIS, DNS records (A, AAAA, NS, MX, TXT/SPF/DMARC), SSL certificates, web screenshots, and free-domain expiry checks (*.pp.ua, *.eu.org, *.us.kg). |
 | [yoursafe-transfer](yoursafe-transfer/) | Check Yoursafe balance and prepare SEPA transfers to a saved beneficiary. |
