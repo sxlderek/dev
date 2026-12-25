@@ -1,7 +1,7 @@
 ---
 name: paste-ready-shell-commands
-description: "Write short bash or PowerShell blocks the user can paste verbatim into a shell on their own machine to install, configure or check something, with the right user, tools and values baked in."
-version: 1.1.0
+description: "Write any command, one-liner, batch file or short script for the user's own machine, in bash, PowerShell or cmd.exe, that they will paste or run verbatim to install, configure, check or fix something, even in a short answer, wrapped in one guarded compound statement that checks the user and host inside the block and never as a bare whoami line followed by unguarded commands."
+version: 1.2.0
 license: MIT
 ---
 
@@ -9,11 +9,11 @@ license: MIT
 
 ## Assume the block is pasted whole
 
-- Treat every command block for the user's own machine as text they will paste verbatim into whatever shell is already open, possibly as the wrong user or in the wrong directory, and put every critical precondition inside the block itself rather than in prose above it, because prose is what gets skipped when pasting.
+- Treat every command block for the user's own machine as text they will paste verbatim into whatever shell is already open, possibly as the wrong user or in the wrong directory, and put every critical precondition inside the block itself rather than in prose above it, because prose is what gets skipped when pasting. Short and trivial looking blocks get no exception, because a two line kill process and update block pasted in the wrong shell still kills the wrong thing.
 
-- Wrap the whole block in one compound statement so it runs as a unit, such as an `if` and `else` enclosing every line, a PowerShell script block invoked with `& { ... }`, or a bash subshell. Guard inside it on the user, testing `id -un` in bash or `$env:USERNAME` in PowerShell, change into the expected directory or guard on it, and print the expected and actual user, host and directory with the one action that fixes a mismatch, such as leaving a root shell and pasting again.
+- Wrap the whole block in one compound statement so it runs as a unit, such as an `if` and `else` enclosing every line, a PowerShell script block invoked with `& { ... }`, or a bash subshell. Guard inside it on the user, testing `id -un` in bash or `$env:USERNAME` in PowerShell, change into the expected directory or guard on it, and print the expected and actual user, host, directory and session values with the one action that fixes a mismatch, such as leaving a root shell and pasting again. Never use a bare test joined to a brace block as the guard, such as a session type test followed by `&& { ... }`, because a failed test then prints nothing at all and reads as a broken command. Remember that a root shell reached through sudo usually loses session variables such as the session type, so an empty session variable in a root shell says nothing about whether the desktop session is Wayland or X11, and the mismatch message should name the root shell as the likely cause when the user is root.
 
-- Never rely on a bare `whoami` line, a failing test on its own line, or a top level `return`, `break` or `continue` after a stop message to stop a pasted block, and avoid `exit` because it closes the user's shell. An interactive shell keeps executing the following pasted lines, including the writes the guard was meant to prevent, which is how a short install block with a bare `whoami` still runs its sudo step as whoever pasted it.
+- Never rely on a bare `whoami` line, a failing test on its own line, or a top level `return`, `break` or `continue` after a stop message to stop a pasted block. An interactive shell keeps executing the following pasted lines, including the writes the guard was meant to prevent, which is how a short install block with a bare `whoami` still runs its sudo step as whoever pasted it. Avoid `exit` for the opposite reason, because it closes the user's shell, and never put it as the first line of a block whose remaining lines are meant for the shell underneath. Tell the user in prose to leave the root shell first, then give the block for the normal user.
 
 - Name the target host in the first comment even for a one-liner, and guard on the hostname inside the block when the command only makes sense on a remote server. A server path pasted into a local shell fails confusingly, and a server command pasted locally can succeed in the wrong place.
 
@@ -49,7 +49,7 @@ license: MIT
 
 ## Validate before sending
 
-- Validate any embedded JSON or other structured text locally before sending the block, and say it was validated only when you actually ran that check.
+- Validate any embedded JSON or other structured text locally with `muse.exec` before sending the block, and say it was validated only when you actually ran that check.
 
 - Copy an exact configuration string the user must reproduce, such as a filename encoded host and key or a connection string, from the vendor documentation character for character, including required fields and trailing delimiters. A near miss is often ignored silently rather than rejected, so the user sees a working program on the wrong server and no error to report.
 

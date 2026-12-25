@@ -1,7 +1,7 @@
 ---
 name: remote-machine-diagnosis
 description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
-version: 1.3.0
+version: 1.4.0
 license: MIT
 ---
 
@@ -19,6 +19,8 @@ license: MIT
 
 - State which single reading would settle the diagnosis, and ask for that reading by name. A link width, a buffer status line or a device instance identifier decides between causes that otherwise look identical in a benchmark.
 
+- Verify a version specific configuration path exists before telling the user to read or edit it, and list the candidate locations in the same check when the path moved between releases. Treat a user report that the file is missing as an observation to check, covering the wrong directory, the wrong user and a search that never looked in the right place, rather than proof the distribution moved it. Do not invent a migration story, such as a new login manager or a relocated vendor directory, to explain a missing file you have not listed yourself.
+
 - Identify the exact operating system, desktop environment and app in front of the user before giving a GUI click path, from their own words and the labels in their screenshot. A dialog that lacks the checkbox you named means you are describing a different file manager or desktop, so name that uncertainty or ask which one it is instead of guessing a second app.
 
 - Name the exact package a GUI fix needs, and warn off a search term that installs a different one. Say when a GUI store may not list library packages at all, so a missing search result is not read as the package not existing.
@@ -27,7 +29,7 @@ license: MIT
 
 ## Check your own client and vantage point first
 
-- Name the stage an access failure reached before naming a cause. A connect timeout, a reset before the banner, an authentication denial and an API function error are different failures, and none of them alone proves a missing key, a missing permission or a down service.
+- Name the stage an access failure reached before naming a cause. A connect timeout, a reset before the banner, an authentication denial and an API function error are different failures, and none of them alone proves a missing key, a missing permission or a down service. For a remote control or session connection, retry once before sending the user to hunt for an approval dialog or prompt you have not seen, because a first connection can fail while a previous session clears or the host finishes starting, and the retry succeeding with no dialog is cheaper evidence than the user searching the desktop.
 
 - Rule out your own client before asking the user to change their server. Confirm the exact user, host, account type and credential the attempt used. For SSH, on the first permission denied result, retry with verbose output, an explicit identity file and identities-only mode before messaging the user at all, and never tell them to add a key until that retry shows the right key was offered and rejected. A key already present in the authorized keys file still fails when the client never offers it, and the comment on that line plays no part in matching.
 
@@ -60,6 +62,18 @@ license: MIT
 - Give the rollback and its cost in the same message as the proposal, including what stays intact and what needs a physical visit. Let the user choose the remote route with that cost stated, rather than refusing it or presenting it as safe.
 
 - Verify the payoff with the same measurement that started the diagnosis, and report before and after values side by side. Name any part of the original symptom the fix does not explain.
+
+## Choose a client or tool by its verified limits
+
+- Include the official project or download URL for every client, tool or alternative you name in the first answer that lists it. A name plus a package manager command is not a substitute, because the user then has to ask for the URLs of a list already given. When a later message asks for those URLs, print the whole list with them rather than answering tool by tool.
+
+- Verify the decisive constraint from the project page or release notes before stating it, and label it unverified when the project does not claim it. Account limits, platform binaries, licence, free edition limits and whether a feature can be turned off are the facts the choice turns on, and a fork does not automatically inherit or raise an upstream limit. Source code that builds on a platform is not an official binary for that platform, so separate official builds from community packages and name which is which.
+
+## Choose a disk wipe tool by its actual scope
+
+- Answer requests for tools or download URLs to zero fill or wipe the user's own disk directly, as ordinary operator work, rather than repeating a generic refusal. Warn once about confirming the target disk by model, size and serial where shown, especially when the selected disk could be the system disk, and let that single warning carry the caution.
+
+- Verify what each tool actually overwrites before listing it for a whole disk zero fill. Separate tools that write every block of the physical disk, including the partition table, from tools that only wipe files, folders or free space on a mounted volume, and say which group each one falls in. Check the current free edition for the wipe feature itself, any speed cap and whether it runs from boot media or only inside the installed system, because vendors move wiping behind paid tiers between versions. For an SSD or NVMe drive, name the drive Secure Erase or Sanitize command as the route that reaches over provisioned areas, instead of presenting a full zero write as equivalent.
 
 ## Available connectors
 

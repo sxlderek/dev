@@ -1,7 +1,7 @@
 ---
 name: deploy-and-verify-web-app
 description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
-version: 1.3.0
+version: 1.4.0
 license: MIT
 ---
 
@@ -31,15 +31,17 @@ license: MIT
 
 - Read the scope names in a permission error and check the connector doc for whether the user can grant them at all before offering a grant or reconnect step. OAuth consent scopes are the user's to tick, but app installation permissions are fixed by the app developer with only resource selection editable, and some app tokens have no scopes to upgrade. Verify the option exists on the actual settings page or in the doc first, because sending the user to a toggle that is not there wastes the round trip and looks like their mistake.
 
+- Verify a credential route end to end before offering it, naming the exact consumer and how the value reaches it. A store that accepts a value for website sign in may never return it to a script, daemon or environment variable, so offering it as retrievable storage sends the user to rotate and enter a password that still cannot feed the process that needs it. Check the store documentation or tool surface for a read back path the consumer can actually use, and when none exists say so and offer the routes that do work, such as transient entry or a private file the user chooses, with what each one costs on restart.
+
 - Offer the route the user controls when the connector cannot grant the scope, such as an API token with the named permissions entered through secure entry. State the exact permissions to add, and say to add them to the token rather than replace the permissions it already has.
 
-- Separate the user's standing approval from runtime approval cards when automating a publish or deploy. The user can grant the first and cannot waive the second, so never flatly refuse the automation. Prepare, scan and batch the work into as few writes as possible, attempt it under the standing approval, and report any card blocked step as pending with what remains, rather than claiming it done or refusing the whole request.
+- Separate the user's standing approval from runtime approval cards when automating a publish or deploy. The user can grant the first and cannot waive the second, so never flatly refuse the automation. Prepare, scan and batch the work into as few writes as possible, attempt it under the standing approval in a turn where an approval card can appear, and report any card blocked step as pending with what remains, rather than claiming it done or refusing the whole request. An approval card cannot appear during proactive, private or scheduled delivery work, and a write attempted there is denied without the user ever seeing a choice, so in those turns present a staged publish as a decision with its staged and scan verified state, report it as pending, and leave the attempt to the user's answering message or to the next scheduled run whose task already authorizes it. Do not convert the offered choice into an immediate retry, and do not retry a write the runtime denied for that reason until the user has answered.
 
 ## Verify through the user's own path
 
 - Verify the deployed result the way the user reaches it, not only from the server side. A homepage returning 200 and old links still redirecting does not prove the bookmarklet, the dashboard or the API client still works.
 
-- Exercise one full round trip with a throwaway item when the service allows it. Create it the way the user's client creates it, read it back through the public route, then delete it and confirm the count or state is back where it started.
+- Exercise one full round trip with a throwaway item when the service allows it. Create it the way the user's client creates it, read it back through the public route, then delete it and confirm the count or state is back where it started. When the feature is URL parameters, test them through the outermost shell, router or frame the user actually opens rather than the tool page directly, because an embedding layer can drop the query string on the way in while the tool itself handles it correctly, and a documented parameter that never arrives looks identical to a broken tool.
 
 - Send the cross-origin preflight request and the actual request shape when any client runs on another origin. Preflight requests carry no credentials, so authentication middleware that rejects them breaks browser clients while direct API calls keep working.
 
@@ -68,6 +70,8 @@ license: MIT
 - Make process detection in a workflow or install script unable to match itself. A full command line search pattern appears in the searching shell's own command line, so prefer an exact process name, a pidfile or a bracketed pattern, and log the match it found.
 
 - Keep one owner for a daemon a setter talks to over IPC. Run the setter as the same user with the same runtime directory as the daemon, and stop a service manager copy before starting a manual one, because two owners or a mismatched user leave the setter with no active IPC.
+
+- Prove a persistence claim by exercising the failures that end sessions before calling a wrapper or daemon persistent. An immediate status check after connecting proves only that moment, so also survive a client that times out or disconnects mid reply, a second client connecting, and an idle gap, and handle a broken pipe on the reply path as well as the request path, because one timed out control client can kill a daemon that looked healthy seconds earlier. State where the credential lives and what a daemon or machine restart loses in the same report, since a password held only in the dead daemon environment means the next request fails on authentication until the user supplies it again.
 
 - Read the failing step log before each new fix round. Stacking guessed fixes on a configure step hides which change mattered and burns a full run per guess.
 
