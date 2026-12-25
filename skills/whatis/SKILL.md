@@ -1,8 +1,7 @@
 ---
 name: whatis
-description: Use when the user asks "whatis <term>" (literal trigger, term may be a word, phrase, URL, or repo path). Explains the term in 2-3 bullet points with a verified link and follow-up options, routing AI providers, LLM models, and domains to specialist skills.
-version: 1.0.0
-license: MIT
+description: Use when the user asks "whatis <term>" (literal trigger, term may be a word, phrase, URL, repo path, IP address, or FQDN). Explains the term in 2-3 bullet points with a verified link and follow-up options, routing AI providers, LLM models, and domains to specialist skills; IP/FQDN terms also get a Scamalytics fraud score.
+version: 1.1.0
 ---
 
 # whatis
@@ -18,10 +17,26 @@ questions ("what is X?") are normal chat, not this skill.
 2. **LLM model** (e.g. llama-3.3-70b, gpt-oss-20b) → use the
    `ai-model-research` skill, shortened: 2-3 bullets (size, context,
    SWE-bench, capabilities). Full report only via follow-up.
-3. **Domain name** (e.g. example.com) → use the `whois` skill and its own
-   output format. If whois is not installed, fall back to a web lookup and
-   say so.
+3. **IP address or FQDN** (e.g. `203.0.113.10`, `example.com`,
+   `host.example.com`) → IP fraud score (below), plus: FQDN/domain also
+   uses the `whois` skill and its own output format (if whois is not
+   installed, fall back to a web lookup and say so); a bare IP also gets
+   RDAP owner/ISP context.
 4. **Everything else** → generic explanation below.
+
+## IP fraud score (IP / FQDN terms)
+
+- Bare IP: use it directly. FQDN: resolve A/AAAA via DNS-over-HTTPS
+  (never local `dig` — synthetic answers), dedupe, keep public IPs only.
+- For each IP run:
+  `python3 <SKILL>/../scamalytics-score/scripts/scamalytics_score.py <ip>`
+  and include in the output: fraud score (0–100), risk level,
+  VPN/Tor/proxy/datacenter flags, and ISP/ASN when returned.
+- Each lookup may consume a Scamalytics API credit: one IP freely;
+  if an FQDN resolves to many IPs, check the first few and ask before
+  bulk-checking the rest.
+- Private/loopback IPs: script rejects them, no credit spent — say so.
+- If the lookup fails, report the failure; never invent a score.
 
 Specialist route wins over generic. If classification is genuinely
 ambiguous, answer generically and offer the specialist route as a follow-up

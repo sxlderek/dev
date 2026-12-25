@@ -1,7 +1,7 @@
 ---
 name: whois
-description: "Look up domain WHOIS, DNS records, email security (DMARC/SPF/DKIM), and TLS details with optional screenshot."
-version: 1.4.0
+description: "Look up domain WHOIS, DNS records, email security (DMARC/SPF/DKIM), and TLS details with optional screenshot. For an IP address or FQDN, also include the Scamalytics IP fraud score."
+version: 1.5.0
 license: MIT
 platforms: [linux, macos, windows]
 ---
@@ -12,12 +12,32 @@ Look up domain WHOIS information, DNS records, email security (DMARC/SPF/DKIM), 
 
 ## When to Use
 
-Trigger when user types `whois` followed by a domain input.
+Trigger when user types `whois` followed by a domain, FQDN, or IP input.
 
 ### Input Processing Rules:
 - Strip `https://`, `http://`, `www.` prefixes
 - If input contains `@`, extract domain part after `@` (e.g., `user@example.com` → `example.com`)
 - Convert non-ASCII (IDN) domains to Punycode automatically (e.g., `秒秒指南.com` → `xn--6krx87aehra.com`)
+- Bare IP address: RDAP owner/ISP lookup, plus fraud score below.
+
+## IP fraud score (IP / FQDN inputs)
+
+Whenever the user provides an IP address or an FQDN, include the
+Scamalytics fraud score in the output:
+
+1. Bare IP: use it directly. FQDN: resolve A/AAAA via DNS-over-HTTPS
+   (never local `dig` — synthetic answers), dedupe, keep public IPs only.
+2. For each IP run:
+   `python3 <SKILL>/../scamalytics-score/scripts/scamalytics_score.py <ip>`
+3. Include: fraud score (0–100), risk level (`low`/`medium`/`high`/
+   `very high`), VPN/Tor/proxy/datacenter flags, and ISP/ASN when
+   returned. Decision rules: 0–24 low, 25–74 flag for review,
+   75–100 very high (see `scamalytics-score` skill).
+4. Each lookup may consume a Scamalytics API credit: one IP freely;
+   if an FQDN resolves to many IPs, check the first few and ask before
+   bulk-checking the rest.
+5. Private/loopback IPs: script rejects them, no credit spent — say so.
+   If the lookup fails, report the failure; never invent a score.
 
 ---
 
@@ -33,9 +53,8 @@ public in WHOIS with no privacy option). Verified 2026-12-17:
 - **Expiry is in port-43 WHOIS**: query `whois.pp.ua` (official server for
   third-level .pp.ua; `whois.ua` also works), e.g. `whois -h whois.pp.ua example.pp.ua`,
   and read the `expires:` field (also `created:`, `modified:`, `registrar:`, `status:`).
-- **Sandboxed-environment limitation**: in some sandboxed VMs outbound
-  port-43 connections are reset by the egress proxy, so WHOIS cannot be
-  queried directly from inside the sandbox. Fallbacks, in order:
+- **Muse VM limitation**: outbound port-43 connections are reset by the egress
+  proxy, so WHOIS cannot be queried directly from the VM. Fallbacks, in order:
   1. Ask the user to run `whois -h whois.pp.ua <domain>` on their own machine/server
      and paste the `expires:` line, or check NIC.UA account → My Domains → Expires.
   2. Web WHOIS tools that query port 43 server-side (e.g. dig.ua domain search,
