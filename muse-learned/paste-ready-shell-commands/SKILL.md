@@ -1,7 +1,7 @@
 ---
 name: paste-ready-shell-commands
 description: "Write any command, one-liner, batch file or short script for the user's own machine, in bash, PowerShell or cmd.exe, that they will paste or run verbatim to install, configure, check or fix something, even in a short answer, wrapped in one guarded compound statement that checks the user and host inside the block and never as a bare whoami line followed by unguarded commands."
-version: 1.2.0
+version: 1.3.0
 license: MIT
 ---
 
@@ -54,6 +54,8 @@ license: MIT
 - Copy an exact configuration string the user must reproduce, such as a filename encoded host and key or a connection string, from the vendor documentation character for character, including required fields and trailing delimiters. A near miss is often ignored silently rather than rejected, so the user sees a working program on the wrong server and no error to report.
 
 - Verify a disable or config mechanism against the version actually installed before putting it in a block. A legacy marker file or setting can be ignored by the current release while looking correct.
+
+- Verify the exact package name, binary, background service, config locations and shell startup PATH lines for the named major version from the official documentation before writing an uninstall or cleanup block. A major version can rename its package, add a background service and add a PATH line to a shell startup file, so a removal block built from the previous version can delete the config while leaving the new binary installed and running. Prefer the built in uninstall command when one exists, send its dry run and the install method inventory as the check block first, and end the removal block by verifying the binary is gone from the path and the service is stopped rather than trusting the package manager exit code.
 
 - Count every reference to a changed name before proposing a search and replace patch, including sub-namespaces and helper classes. Patching the obvious occurrences leaves the rest fatal.
 

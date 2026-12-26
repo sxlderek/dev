@@ -1,7 +1,7 @@
 ---
 name: deploy-and-verify-web-app
 description: "Deploy, upgrade, migrate or mirror a web app, Worker, site or CI workflow to a host, CDN or repository and verify the rendered result, the destination copy and the exact session, credential and permissions the user actually uses, preserving existing configuration and behavior."
-version: 1.4.0
+version: 1.5.0
 license: MIT
 ---
 
@@ -31,11 +31,15 @@ license: MIT
 
 - Read the scope names in a permission error and check the connector doc for whether the user can grant them at all before offering a grant or reconnect step. OAuth consent scopes are the user's to tick, but app installation permissions are fixed by the app developer with only resource selection editable, and some app tokens have no scopes to upgrade. Verify the option exists on the actual settings page or in the doc first, because sending the user to a toggle that is not there wastes the round trip and looks like their mistake.
 
-- Verify a credential route end to end before offering it, naming the exact consumer and how the value reaches it. A store that accepts a value for website sign in may never return it to a script, daemon or environment variable, so offering it as retrievable storage sends the user to rotate and enter a password that still cannot feed the process that needs it. Check the store documentation or tool surface for a read back path the consumer can actually use, and when none exists say so and offer the routes that do work, such as transient entry or a private file the user chooses, with what each one costs on restart.
+- Verify a credential route end to end before offering it, naming the exact consumer and how the value reaches it. A store that accepts a value for website sign in may never return it to a script, daemon or environment variable, so offering it as retrievable storage sends the user to rotate and enter a password that still cannot feed the process that needs it. Check the store documentation or tool surface for a read back path the consumer can actually use, and when none exists lead with that limitation before asking for the value, because the user expects a secure form by default and will ask for one. Offer the routes that do work first, such as transient entry or a private file the user supplies or writes themselves with restricted permissions, say what each one loses on restart, and treat pasting the value in chat as the user's choice after the tradeoff rather than the opening suggestion.
 
 - Offer the route the user controls when the connector cannot grant the scope, such as an API token with the named permissions entered through secure entry. State the exact permissions to add, and say to add them to the token rather than replace the permissions it already has.
 
 - Separate the user's standing approval from runtime approval cards when automating a publish or deploy. The user can grant the first and cannot waive the second, so never flatly refuse the automation. Prepare, scan and batch the work into as few writes as possible, attempt it under the standing approval in a turn where an approval card can appear, and report any card blocked step as pending with what remains, rather than claiming it done or refusing the whole request. An approval card cannot appear during proactive, private or scheduled delivery work, and a write attempted there is denied without the user ever seeing a choice, so in those turns present a staged publish as a decision with its staged and scan verified state, report it as pending, and leave the attempt to the user's answering message or to the next scheduled run whose task already authorizes it. Do not convert the offered choice into an immediate retry, and do not retry a write the runtime denied for that reason until the user has answered.
+
+- Before starting or restarting a daemon that contacts dynamic endpoints, read its configuration for relays, global or local discovery, NAT traversal and peers with dynamic addresses. Each distinct address can raise its own runtime approval card, so a vague warning that cards may pop is not enough. Pin or disable those routes down to one fixed endpoint before starting when the task allows it, or warn concretely that approval is per address and roughly how many cards to expect and get the user's go ahead first. Never write or offer an auto clicker for approval cards, and when the user asks for one explain in the same reply why the approval has to stay a deliberate tap and give the configuration fix that removes the clicks instead of a bare refusal.
+
+- When the user says stop a service, stop every copy of it. Check for stray processes, auto restart helpers in skills or scripts, and other workers or chats that might start it again, then verify no process remains and nothing recreates its folders or connections before reporting it stopped. Report already queued approval cards separately, since stopping the service does not clear them.
 
 ## Verify through the user's own path
 
@@ -74,6 +78,8 @@ license: MIT
 - Prove a persistence claim by exercising the failures that end sessions before calling a wrapper or daemon persistent. An immediate status check after connecting proves only that moment, so also survive a client that times out or disconnects mid reply, a second client connecting, and an idle gap, and handle a broken pipe on the reply path as well as the request path, because one timed out control client can kill a daemon that looked healthy seconds earlier. State where the credential lives and what a daemon or machine restart loses in the same report, since a password held only in the dead daemon environment means the next request fails on authentication until the user supplies it again.
 
 - Read the failing step log before each new fix round. Stacking guessed fixes on a configure step hides which change mattered and burns a full run per guess.
+
+- Before scheduling a recurring automation, run it once end to end through the exact route the schedule will use and confirm the success state on the target. When that route is already blocked, for example by a captcha, a bot check or an expired login, do not schedule it as the primary route hoping it clears. Schedule a verified alternative route instead, or a reminder and alert only, and label the blocked route as a fallback with its known failure.
 
 ## Clean up and report what was and was not proven
 

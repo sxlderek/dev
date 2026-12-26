@@ -1,7 +1,7 @@
 ---
 name: remote-machine-diagnosis
 description: "Diagnose a slow or misbehaving machine, a failed SSH, TLS or API access check, or a stalled sync, or walk through a GUI fix on the user's machine, from screenshots, benchmarks and pasted output, checking your own client, vantage point, the exact desktop and app in front of them and the decisive fact before asking the user to change their server."
-version: 1.4.0
+version: 1.5.0
 license: MIT
 ---
 
@@ -39,7 +39,11 @@ license: MIT
 
 - Get the port list from the vendor documentation for the exact version being deployed, and confirm the listening sockets on the server, before asking the user to open firewall ports. Port sets change between major versions, and stating them from memory or a community image sends the user to the firewall repeatedly with a different list each time. Keep three states separate in the report, namely listening on the server, reachable through the firewall, and accepting the real protocol, because a service can refuse a plain TCP probe that does not speak its protocol while the firewall rule is already correct.
 
+- Read the stored monitor or check configuration before diagnosing the failure it reports. Confirm the exact scheme, host, port, path and headers it actually uses, because the remembered HTTPS address may not be what is configured, and a plain HTTP check on a closed port needs a configuration fix rather than a TLS theory. Do the same for every failing target in the set, since two monitors failing at once can have unrelated causes.
+
 - When a monitor or API client fails on a page that loads in a browser, replicate the failing client before naming a cause. Send a cookieless request with the same method, headers and redirect handling, and compare the redirect chain and status against the browser request, because a cookie the browser already holds can be what steers it away from an internal port or login path that a stateless checker hits every time. Verify any header or cookie fix with that same cookieless request before proposing it.
+
+- For a TLS handshake failure, validate the certificate and the handshake as separate facts. Check the chain, hostname and expiry, and also the protocol versions and cipher suites the server offers, then compare those against what the failing client and its runtime version still offer by default and reproduce the failure from the failing host. A valid certificate does not prove a compatible handshake, an ignore TLS setting only skips verification and cannot fix cipher negotiation, and a browser loading the page proves only the browser stack. Do not name a self signed certificate, a LAN only service, a client certificate or an SNI mismatch until evidence points there, and research whether the client runtime removed a legacy default before proposing a workaround flag.
 
 - Check that a long-running transfer is still alive at the moment you report its progress. Read the destination completion and remaining bytes, the process state and whether the remote side is paused or not sharing, in the same check. A percentage from an earlier snapshot decays silently when the process dies between reports, so restate a stalled transfer as stalled with its last confirmed state instead of extrapolating an arrival time from stale numbers.
 
